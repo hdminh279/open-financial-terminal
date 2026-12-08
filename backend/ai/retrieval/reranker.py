@@ -5,6 +5,7 @@ to elevate exact factual and regulatory answers to Rank 1.
 """
 
 import logging
+import os
 
 from flashrank import Ranker, RerankRequest
 
@@ -12,20 +13,23 @@ from backend.ai.retrieval.retriever import RetrievedChunk
 
 logger = logging.getLogger(__name__)
 
+DEFAULT_RERANKER_MODEL = "ms-marco-TinyBERT-L-2-v2"
+
 
 class FlashRankReranker:
     """CPU-optimized Cross-Encoder Reranker powered by FlashRank."""
 
     def __init__(
         self,
-        model_name: str = "ms-marco-MiniLM-L-12-v2",
+        model_name: str | None = None,
         cache_dir: str | None = None,
         max_length: int = 512,
     ) -> None:
         """Initialize FlashRank Ranker with an ONNX cross-encoder model."""
-        self.model_name = model_name
-        logger.info("Initializing FlashRankReranker model '%s' on CPU...", model_name)
-        kwargs = {"model_name": model_name, "max_length": max_length}
+        resolved_model = model_name or os.getenv("RERANKER_MODEL") or DEFAULT_RERANKER_MODEL
+        self.model_name = resolved_model
+        logger.info("Initializing FlashRankReranker model '%s' on CPU...", resolved_model)
+        kwargs = {"model_name": resolved_model, "max_length": max_length}
         if cache_dir:
             kwargs["cache_dir"] = cache_dir
         self.ranker = Ranker(**kwargs)

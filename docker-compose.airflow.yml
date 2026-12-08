@@ -16,17 +16,18 @@ x-airflow-common: &airflow-common
     S3_ENDPOINT_URL: http://minio:9000
     QDRANT_URL: http://qdrant:6333
     PYTHONPATH: /opt/airflow
-    FASTEMBED_CACHE_PATH: /opt/airflow/models/fastembed
-    HF_HOME: /opt/airflow/models/huggingface
+    DBT_TARGET_PATH: /tmp/dbt_target
+    DBT_LOG_PATH: /tmp/dbt_logs
+    FASTEMBED_CACHE_PATH: /tmp/fastembed
+    HF_HOME: /tmp/huggingface
   volumes:
     - ./dags:/opt/airflow/dags
     - ./backend:/opt/airflow/backend:ro
     - ./pipelines:/opt/airflow/pipelines:ro
     - ./configs:/opt/airflow/configs:ro
-    - ./transform:/opt/airflow/transform
+    - ./transform:/opt/airflow/transform:ro
     - ./data:/opt/airflow/data
-    - ./logs:/opt/airflow/logs
-    - ./models:/opt/airflow/models
+    - airflow_logs:/opt/airflow/logs
   networks:
     - cfi_internal
   depends_on:
@@ -92,13 +93,14 @@ services:
     container_name: corporate_filing_airflow_scheduler
     restart: unless-stopped
     command: scheduler
-    mem_limit: 1536m
+    mem_limit: 4096m
     depends_on:
       airflow-init:
         condition: service_completed_successfully
 
 volumes:
   airflow_pg_data:
+  airflow_logs:
 
 networks:
   cfi_internal:

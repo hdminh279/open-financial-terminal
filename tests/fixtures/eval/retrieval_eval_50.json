@@ -1,0 +1,422 @@
+[
+  {
+    "id": "RET-01",
+    "group": "rag_positive",
+    "query": "What risks does Apple disclose in Item 1A regarding investigations, litigation, and stock price?",
+    "retrieval_filter": {"ticker": "AAPL", "form": "10-K"},
+    "expected_item": "ITEM 1A",
+    "expected_keywords": ["litigation", "investigations", "stock price"],
+    "reference_answer": "Apple discloses risks of government inquiries, regulatory proceedings, privacy/antitrust/IP/consumer litigation, penalties, and legal liabilities that could adversely affect its business, operating results, and stock price."
+  },
+  {
+    "id": "RET-02",
+    "group": "rag_positive",
+    "query": "How does Apple describe its noncancelable supplier purchase obligations and distribution rights in Item 7?",
+    "retrieval_filter": {"ticker": "AAPL", "form": "10-K"},
+    "expected_item": "ITEM 7",
+    "expected_keywords": ["purchase obligations", "supplier", "distribution rights"],
+    "reference_answer": "Apple describes manufacturing-related supplier purchase obligations that are primarily noncancelable alongside lease and other contractual commitments."
+  },
+  {
+    "id": "RET-03",
+    "group": "rag_positive",
+    "query": "How does Microsoft account for internal research and development costs for software products in Item 7?",
+    "retrieval_filter": {"ticker": "MSFT", "form": "10-K"},
+    "expected_item": "ITEM 7",
+    "expected_keywords": ["research", "technological feasibility", "software"],
+    "reference_answer": "Microsoft charges internal software R&D costs to expense until technological feasibility is established, after which costs are capitalized until general release."
+  },
+  {
+    "id": "RET-04",
+    "group": "rag_positive",
+    "query": "What talent attraction and retention risks does Microsoft disclose in Item 1A?",
+    "retrieval_filter": {"ticker": "MSFT", "form": "10-K"},
+    "expected_item": "ITEM 1A",
+    "expected_keywords": ["attract", "retain", "employees"],
+    "reference_answer": "Microsoft states its business depends on attracting and retaining highly skilled employees in a competitive market, impacted by brand, culture, and restrictive domestic immigration policies."
+  },
+  {
+    "id": "RET-05",
+    "group": "rag_positive",
+    "query": "What global data protection and privacy regulatory risks does Alphabet highlight in Item 1A?",
+    "retrieval_filter": {"ticker": "GOOGL", "form": "10-K"},
+    "expected_item": "ITEM 1A",
+    "expected_keywords": ["data protection", "regulatory", "privacy"],
+    "reference_answer": "Alphabet highlights global data protection laws requiring notices, consents, and opt-outs, AI privacy scrutiny, and risks of investigations, fines, and mandated practice changes."
+  },
+  {
+    "id": "RET-06",
+    "group": "rag_positive",
+    "query": "What factors drive fluctuations in Alphabet's Google subscriptions, platforms, and devices revenues in Item 7?",
+    "retrieval_filter": {"ticker": "GOOGL", "form": "10-K"},
+    "expected_item": "ITEM 7",
+    "expected_keywords": ["subscriptions", "platforms", "devices"],
+    "reference_answer": "Fluctuations in Google subscriptions, platforms, and devices revenues are driven by changes in customer usage and demand, number of subscribers, and timing of product launches."
+  },
+  {
+    "id": "RET-07",
+    "group": "rag_positive",
+    "query": "What U.S. government export licensing restrictions on A100 and H100 products does NVIDIA disclose in Item 1?",
+    "retrieval_filter": {"ticker": "NVDA", "form": "10-K"},
+    "expected_item": "ITEM 1",
+    "expected_keywords": ["A100", "H100", "licensing"],
+    "reference_answer": "U.S. government export restrictions and licensing requirements targeting China (including Hong Kong and Macau) and Russia specifically impact NVIDIA's A100 and H100 integrated circuits and DGX systems."
+  },
+  {
+    "id": "RET-08",
+    "group": "rag_positive",
+    "query": "What commercial paper program amount does NVIDIA report in Item 7?",
+    "retrieval_filter": {"ticker": "NVDA", "form": "10-K"},
+    "expected_item": "ITEM 7",
+    "expected_keywords": ["commercial paper", "575 million", "corporate"],
+    "reference_answer": "NVIDIA reported a $575 million commercial paper program in prior fiscal years and increased the program to up to $25.0 billion in January 2026."
+  },
+  {
+    "id": "RET-09",
+    "group": "rag_positive",
+    "query": "What are Amazon's principal sources of liquidity, cash, and marketable securities balances in Item 7?",
+    "retrieval_filter": {"ticker": "AMZN", "form": "10-K"},
+    "expected_item": "ITEM 7",
+    "expected_keywords": ["liquidity", "cash", "marketable securities"],
+    "reference_answer": "Amazon's principal liquidity sources are operating cash flows plus cash, cash equivalents, and marketable securities ($101.2B as of Dec 31, 2024 and $123.0B as of Dec 31, 2025)."
+  },
+  {
+    "id": "RET-10",
+    "group": "rag_positive",
+    "query": "What payment methods and related operational risks does Amazon describe in Item 1A?",
+    "retrieval_filter": {"ticker": "AMZN", "form": "10-K"},
+    "expected_item": "ITEM 1A",
+    "expected_keywords": ["credit card", "debit card", "gift cards"],
+    "reference_answer": "Amazon accepts credit cards, debit cards, and gift cards, facing fraud, rising interchange/processing fees, regulatory costs, and reliance on third-party payment processors."
+  },
+  {
+    "id": "RET-11",
+    "group": "rag_positive",
+    "query": "What operational system disruption risks does JPMorgan Chase disclose in Item 1A?",
+    "retrieval_filter": {"ticker": "JPM", "form": "10-K"},
+    "expected_item": "ITEM 1A",
+    "expected_keywords": ["operational", "system", "disruption"],
+    "reference_answer": "JPMorgan Chase discloses risks of operational/system disruptions, unauthorized access or misappropriation of customer data, fraud, financial losses, and reputational damage."
+  },
+  {
+    "id": "RET-12",
+    "group": "rag_positive",
+    "query": "What renewable energy power purchase agreements does TSMC report in its 20-F Item 4?",
+    "retrieval_filter": {"ticker": "TSM", "form": "20-F"},
+    "expected_item": "ITEM 4",
+    "expected_keywords": ["renewable energy", "power purchase", "clean energy"],
+    "reference_answer": "TSMC participates in renewable energy initiatives and long-term clean energy power purchase agreements (including Taiwan's green power purchasing program totaling 400 GWh in 2015-2017)."
+  },
+  {
+    "id": "RET-13",
+    "group": "rag_positive",
+    "query": "What global expansion complexity risks does TSMC disclose in Item 3 of its Form 20-F?",
+    "retrieval_filter": {"ticker": "TSM", "form": "20-F"},
+    "expected_item": "ITEM 3",
+    "expected_keywords": ["global operations", "global expansion", "risks"],
+    "reference_answer": "TSMC warns that inability to manage the complexity and risks of global operations and overseas fab expansion, including export controls, could adversely impact financial results."
+  },
+  {
+    "id": "RET-14",
+    "group": "rag_positive",
+    "query": "What climate-related goal uncertainties does Toyota disclose in Item 3 of its 20-F?",
+    "retrieval_filter": {"ticker": "TM", "form": "20-F"},
+    "expected_item": "ITEM 3",
+    "expected_keywords": ["climate", "Toyota", "uncertainties"],
+    "reference_answer": "Toyota discloses that climate change initiatives rely on forecasts and assumptions that may prove incorrect and involve timing, cost, resource, and compliance uncertainties."
+  },
+  {
+    "id": "RET-15",
+    "group": "rag_positive",
+    "query": "Why did Infosys selling and marketing expenses increase as a percentage of revenue in fiscal 2025 per Item 5?",
+    "retrieval_filter": {"ticker": "INFY", "form": "20-F"},
+    "expected_item": "ITEM 5",
+    "expected_keywords": ["selling and marketing", "branding", "revenue"],
+    "reference_answer": "Infosys selling and marketing expenses increased by 0.2% of revenue in FY2025 primarily due to higher branding and marketing expenses as a percentage of revenue."
+  },
+  {
+    "id": "RET-16",
+    "group": "rag_positive",
+    "query": "What foreign currency revenue exposures does Infosys disclose in Item 3 of its 20-F?",
+    "retrieval_filter": {"ticker": "INFY", "form": "20-F"},
+    "expected_item": "ITEM 3",
+    "expected_keywords": ["foreign currencies", "U.S. dollar", "Euro"],
+    "reference_answer": "Infosys's functional currency is the Indian rupee while it earns most revenues in foreign currencies (U.S. dollar, Euro, Australian dollar, U.K. Pound Sterling), creating FX volatility risk."
+  },
+  {
+    "id": "RET-17",
+    "group": "rag_positive",
+    "query": "What were Walmart U.S. comparable sales growth figures in fiscal 2025 and 2024 in Item 7?",
+    "retrieval_filter": {"ticker": "WMT", "form": "10-K"},
+    "expected_item": "ITEM 7",
+    "expected_keywords": ["Comparable sales", "Walmart", "fiscal 2025"],
+    "reference_answer": "Walmart U.S. comparable sales grew 4.8% in fiscal 2025 and 5.5% in fiscal 2024, led by transaction/unit growth and strength in grocery and health and wellness."
+  },
+  {
+    "id": "RET-18",
+    "group": "rag_positive",
+    "query": "What commercial airline customer concentration risks does Boeing disclose in Item 1A?",
+    "retrieval_filter": {"ticker": "BA", "form": "10-K"},
+    "expected_item": "ITEM 1A",
+    "expected_keywords": ["commercial airlines", "revenues", "purchase"],
+    "reference_answer": "Boeing discloses that its commercial revenues and customer financing portfolio are concentrated among certain commercial airline customers, geographic regions, and aircraft models."
+  },
+  {
+    "id": "RET-19",
+    "group": "rag_positive",
+    "query": "What alternative payment system and cryptocurrency competition risks does Visa disclose in Item 1A?",
+    "retrieval_filter": {"ticker": "V", "form": "10-K"},
+    "expected_item": "ITEM 1A",
+    "expected_keywords": ["alternative payment", "mobile payments", "cryptocurrency"],
+    "reference_answer": "Visa faces competition from closed-loop networks, alternative payment systems (e.g., Alipay, WeChat Pay), mobile payments, virtual currency providers, and digital asset/cryptocurrency technologies."
+  },
+  {
+    "id": "RET-20",
+    "group": "rag_positive",
+    "query": "What third-party manufacturing reliance risks does Johnson & Johnson disclose in Item 1A?",
+    "retrieval_filter": {"ticker": "JNJ", "form": "10-K"},
+    "expected_item": "ITEM 1A",
+    "expected_keywords": ["third parties", "manufacture", "quality assurance"],
+    "reference_answer": "Johnson & Johnson relies on internal plants and hundreds of external suppliers/third parties for complex components, facing manufacturing interruptions, regulatory actions, and quality deviations."
+  },
+  {
+    "id": "RET-21",
+    "group": "rag_positive",
+    "query": "How does Meta describe GDPR and Brazilian data protection regulation requirements in Item 1?",
+    "retrieval_filter": {"ticker": "META", "form": "10-K"},
+    "expected_item": "ITEM 1",
+    "expected_keywords": ["GDPR", "European Union", "personal data"],
+    "reference_answer": "Meta states that the European GDPR (effective May 2018) imposes distinct operational requirements and significant non-compliance penalties for processing EU residents' personal data, with similar requirements under Brazil's General Data Protection Law."
+  },
+  {
+    "id": "RET-22",
+    "group": "rag_positive",
+    "query": "Why did Tesla's provision for income taxes increase and its effective tax rate decrease in 2021 per Item 7?",
+    "retrieval_filter": {"ticker": "TSLA", "form": "10-K"},
+    "expected_item": "ITEM 7",
+    "expected_keywords": ["income taxes", "effective tax rate", "foreign jurisdictions"],
+    "reference_answer": "Tesla's 2021 income tax provision rose $407 million (139%) primarily due to higher foreign taxable profits, while its effective tax rate fell from 25% to 11% due to pre-tax income growth and jurisdictional earnings mix."
+  },
+  {
+    "id": "RET-23",
+    "group": "rag_positive",
+    "query": "What COVID-19 pandemic volatility and uncertainty risks does Netflix disclose in Item 1A?",
+    "retrieval_filter": {"ticker": "NFLX", "form": "10-K"},
+    "expected_item": "ITEM 1A",
+    "expected_keywords": ["COVID-19", "volatility", "consumer demand"],
+    "reference_answer": "Netflix discloses in Item 1A that the COVID-19 pandemic and government/business responses created volatility, uncertainty, and disruption with evolving effects on members and consumer demand."
+  },
+  {
+    "id": "RET-24",
+    "group": "rag_positive",
+    "query": "Why did Oracle's acquisition related and other expenses decrease in fiscal 2025 per Item 7?",
+    "retrieval_filter": {"ticker": "ORCL", "form": "10-K"},
+    "expected_item": "ITEM 7",
+    "expected_keywords": ["Acquisition related", "asset impairment", "litigation"],
+    "reference_answer": "Oracle's acquisition-related and other expenses fell $239 million in FY2025 due to a $209 million decrease in asset impairment and litigation-related charges and a $30 million drop in employee-related and business combination costs."
+  },
+  {
+    "id": "RET-25",
+    "group": "rag_positive",
+    "query": "What products and customer inventory drawdown risks does AMD disclose for its Embedded segment in Item 1A?",
+    "retrieval_filter": {"ticker": "AMD", "form": "10-K"},
+    "expected_item": "ITEM 1A",
+    "expected_keywords": ["Embedded", "FPGAs", "inventory"],
+    "reference_answer": "AMD's Embedded segment includes embedded CPUs, APUs, FPGAs, SOMs, and adaptive SoCs; when embedded customers face elevated inventory levels, they may draw down existing inventory and order fewer products."
+  },
+  {
+    "id": "RET-26",
+    "group": "rag_positive",
+    "query": "What high market expectation risks affecting stock price does Costco disclose in Item 1A?",
+    "retrieval_filter": {"ticker": "COST", "form": "10-K"},
+    "expected_item": "ITEM 1A",
+    "expected_keywords": ["market expectations", "membership renewal", "comparable sales"],
+    "reference_answer": "Costco warns in Item 1A that failing to meet high market expectations for comparable sales growth, membership renewal rates, new sign-ups, margins, EPS, or warehouse openings could cause its stock price to decline."
+  },
+  {
+    "id": "RET-27",
+    "group": "rag_positive",
+    "query": "How does Home Depot describe evolving customer digital shopping expectations and Pro customer needs in Item 1A?",
+    "retrieval_filter": {"ticker": "HD", "form": "10-K"},
+    "expected_item": "ITEM 1A",
+    "expected_keywords": ["digital platforms", "Pros", "pricing"],
+    "reference_answer": "Home Depot notes customers increasingly use electronic devices and digital platforms to compare prices and check real-time availability, while Pro customers seek dedicated sales teams, competitive credit/pricing, project planning tools, and job lot quantities."
+  },
+  {
+    "id": "RET-28",
+    "group": "rag_positive",
+    "query": "How do geopolitical conditions amplify Procter & Gamble's risk factors in Item 1A?",
+    "retrieval_filter": {"ticker": "PG", "form": "10-K"},
+    "expected_item": "ITEM 1A",
+    "expected_keywords": ["geopolitical", "foreign exchange", "supply chain"],
+    "reference_answer": "Procter & Gamble states geopolitical conditions can amplify foreign exchange volatility, credit market disruptions, energy and supply chain disruptions, cybersecurity risks, commodity cost increases, and global regulatory compliance costs."
+  },
+  {
+    "id": "RET-29",
+    "group": "rag_positive",
+    "query": "Why does Coca-Cola's business depend on independent bottling partners' financial strength in Item 1A?",
+    "retrieval_filter": {"ticker": "KO", "form": "10-K"},
+    "expected_item": "ITEM 1A",
+    "expected_keywords": ["concentrates", "bottling partners", "profitability"],
+    "reference_answer": "Coca-Cola derives a significant portion of net operating revenues from selling concentrates and syrups to independent bottling partners; their financial condition limits Coca-Cola's ability to raise concentrate prices."
+  },
+  {
+    "id": "RET-30",
+    "group": "rag_positive",
+    "query": "What ethical, social, and environmental reputation risks does PepsiCo disclose in Item 1A?",
+    "retrieval_filter": {"ticker": "PEP", "form": "10-K"},
+    "expected_item": "ITEM 1A",
+    "expected_keywords": ["reputation", "brand image", "human rights"],
+    "reference_answer": "PepsiCo discloses that its global brand reputation could be adversely impacted by adverse publicity or failure to maintain high ethical, social, and environmental practices including human rights, child labor laws, and workplace safety."
+  },
+  {
+    "id": "RET-31",
+    "group": "rag_positive",
+    "query": "What counterfeit product and intellectual property enforcement risks does Nike disclose in Item 1A?",
+    "retrieval_filter": {"ticker": "NKE", "form": "10-K"},
+    "expected_item": "ITEM 1A",
+    "expected_keywords": ["counterfeit", "intellectual property", "brand"],
+    "reference_answer": "Nike periodically discovers counterfeit reproductions infringing its intellectual property rights; failing to enforce IP rights or prevent imitation could hurt sales, brand equity, and consumer preference."
+  },
+  {
+    "id": "RET-32",
+    "group": "rag_positive",
+    "query": "How does UnitedHealth Group offset Medicare Advantage funding pressures in Item 7?",
+    "retrieval_filter": {"ticker": "UNH", "form": "10-K"},
+    "expected_item": "ITEM 7",
+    "expected_keywords": ["Medicare Advantage", "cost management", "provider networks"],
+    "reference_answer": "UnitedHealth Group offsets Medicare Advantage rate pressures by intensifying medical and operating cost management, adjusting care provider networks, modifying member benefits, and implementing or raising member premiums."
+  },
+  {
+    "id": "RET-33",
+    "group": "rag_positive",
+    "query": "How does Eli Lilly account for uncertain tax positions and tax examinations in Item 7?",
+    "retrieval_filter": {"ticker": "LLY", "form": "10-K"},
+    "expected_item": "ITEM 7",
+    "expected_keywords": ["tax returns", "uncertain tax position", "more likely than not"],
+    "reference_answer": "Eli Lilly records tax estimates subject to routine taxing authority examinations and recognizes tax benefits from uncertain tax positions only when it is more likely than not the position will be sustained upon examination."
+  },
+  {
+    "id": "RET-34",
+    "group": "rag_positive",
+    "query": "What operational efficiency and technological change factors does ExxonMobil highlight in Item 1A?",
+    "retrieval_filter": {"ticker": "XOM", "form": "10-K"},
+    "expected_item": "ITEM 1A",
+    "expected_keywords": ["Operational efficiency", "production yields", "cost control"],
+    "reference_answer": "ExxonMobil highlights operational efficiency—managing expenses, improving production yields, technology improvements, cost control, asset portfolio reappraisal, and high-caliber talent—as critical in commodity-based businesses."
+  },
+  {
+    "id": "RET-35",
+    "group": "rag_positive",
+    "query": "What greenhouse gas emissions and climate regulation risks does Chevron disclose in Item 1A?",
+    "retrieval_filter": {"ticker": "CVX", "form": "10-K"},
+    "expected_item": "ITEM 1A",
+    "expected_keywords": ["greenhouse gas", "climate change", "hydrocarbon"],
+    "reference_answer": "Chevron discloses that GHG emissions legislation, regulation, government actions, and shifting consumer preferences related to climate change could increase operational costs and reduce demand for hydrocarbon products."
+  },
+  {
+    "id": "RET-36",
+    "group": "rag_positive",
+    "query": "How does Bank of America describe FDIC orderly liquidation authority and single point of entry resolution in Item 1A?",
+    "retrieval_filter": {"ticker": "BAC", "form": "10-K"},
+    "expected_item": "ITEM 1A",
+    "expected_keywords": ["FDIC", "orderly liquidation", "single point of entry"],
+    "reference_answer": "Under the Financial Reform Act, if Bank of America (a G-SIB) is in danger of default, the FDIC may act as receiver under orderly liquidation authority instead of Bankruptcy Code using its preferred single point of entry strategy."
+  },
+  {
+    "id": "RET-37",
+    "group": "rag_positive",
+    "query": "How does Goldman Sachs describe its Capital and Liquidity Support Agreement (CLSA) with Funding IHC in Item 1A?",
+    "retrieval_filter": {"ticker": "GS", "form": "10-K"},
+    "expected_item": "ITEM 1A",
+    "expected_keywords": ["Capital and Liquidity Support Agreement", "Funding IHC", "line of credit"],
+    "reference_answer": "Under Goldman Sachs's CLSA, Funding IHC provides Group Inc. a committed line of credit for ordinary-course cash needs; if financial resources deteriorate severely toward resolution, the credit line terminates and subordinated funding notes are forgiven."
+  },
+  {
+    "id": "RET-38",
+    "group": "rag_positive",
+    "query": "What customer purchase commitment and pricing schedule risks does Broadcom disclose in Item 1A?",
+    "retrieval_filter": {"ticker": "AVGO", "form": "10-K"},
+    "expected_item": "ITEM 1A",
+    "expected_keywords": ["semiconductor", "commitments", "pricing schedules"],
+    "reference_answer": "Broadcom discloses that most semiconductor customer terms do not commit customers to purchase specific quantities, and even sourcing arrangements often include pricing schedules applying regardless of volume purchased."
+  },
+  {
+    "id": "RET-39",
+    "group": "rag_positive",
+    "query": "What risks does Pfizer disclose in Item 1A regarding third-party debt or equity holdings such as Haleon?",
+    "retrieval_filter": {"ticker": "PFE", "form": "10-K"},
+    "expected_item": "ITEM 1A",
+    "expected_keywords": ["Haleon", "securities", "ownership"],
+    "reference_answer": "Pfizer warns it may be unable to direct management or operational policies of third-party investees like Haleon, that security values fluctuate and may lose value, and that future sales depend on market conditions and stake size."
+  },
+  {
+    "id": "RET-40",
+    "group": "rag_positive",
+    "query": "How do euro-to-U.S.-dollar exchange rate fluctuations affect SAP's NYSE ADRs and cash dividends in Item 3 of Form 20-F?",
+    "retrieval_filter": {"ticker": "SAP", "form": "20-F"},
+    "expected_item": "ITEM 3",
+    "expected_keywords": ["exchange rate", "euro", "ADRs"],
+    "reference_answer": "SAP's ordinary shares trade in euro on German exchanges and cash dividends are paid in euro, so EUR/USD exchange rate fluctuations directly affect the dollar equivalent price of NYSE-traded ADRs and dollar dividend amounts."
+  },
+  {
+    "id": "RET-41",
+    "group": "rag_negative",
+    "query": "What did Apple disclose in its 10-K about secret Mars colony real estate investments in 2024?",
+    "retrieval_filter": {"ticker": "AAPL", "form": "10-K"}
+  },
+  {
+    "id": "RET-42",
+    "group": "rag_negative",
+    "query": "What were Microsoft's classified contracts for commercial nuclear submarine construction in 1998?",
+    "retrieval_filter": {"ticker": "MSFT", "form": "10-K"}
+  },
+  {
+    "id": "RET-43",
+    "group": "rag_negative",
+    "query": "What internal Slack chat logs of Alphabet executives were filed in Form 10-K Item 1A?",
+    "retrieval_filter": {"ticker": "GOOGL", "form": "10-K"}
+  },
+  {
+    "id": "RET-44",
+    "group": "rag_negative",
+    "query": "What did FPT Corporation disclose in SEC Form 10-K Item 1A Risk Factors in 2024?",
+    "retrieval_filter": {"ticker": "FPT"}
+  },
+  {
+    "id": "RET-45",
+    "group": "rag_negative",
+    "query": "What did NVIDIA disclose about underwater fusion mining equipment manufacturing in Item 7?",
+    "retrieval_filter": {"ticker": "NVDA", "form": "10-K"}
+  },
+  {
+    "id": "RET-46",
+    "group": "rag_negative",
+    "query": "What lunar hotel franchise royalties did Amazon report in Item 7 of its Form 10-K?",
+    "retrieval_filter": {"ticker": "AMZN", "form": "10-K"}
+  },
+  {
+    "id": "RET-47",
+    "group": "rag_negative",
+    "query": "What asteroid gold mining joint venture did Tesla disclose in Form 10-K Item 1A?",
+    "retrieval_filter": {"ticker": "TSLA", "form": "10-K"}
+  },
+  {
+    "id": "RET-48",
+    "group": "rag_negative",
+    "query": "What private jet fleet leasing revenues did Coca-Cola disclose in Form 10-K Item 7?",
+    "retrieval_filter": {"ticker": "KO", "form": "10-K"}
+  },
+  {
+    "id": "RET-49",
+    "group": "rag_negative",
+    "query": "What deep-sea teleportation patents did Pfizer disclose in Item 1A of its Form 10-K?",
+    "retrieval_filter": {"ticker": "PFE", "form": "10-K"}
+  },
+  {
+    "id": "RET-50",
+    "group": "rag_negative",
+    "query": "What did Vietcombank (VCB) disclose in U.S. SEC Form 20-F Item 3 Risk Factors?",
+    "retrieval_filter": {"ticker": "VCB"}
+  }
+]

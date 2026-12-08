@@ -213,7 +213,7 @@ class HybridRetriever:
         query: str,
         filter_params: RetrievalFilter | None = None,
         limit: int = 10,
-        prefetch_limit: int = 25,
+        prefetch_limit: int = 50,
     ) -> RetrievalResponse:
         """Execute server-side hybrid search fused via Reciprocal Rank Fusion (RRF k=60)."""
         t0 = time.perf_counter()
@@ -260,15 +260,17 @@ class HybridRetriever:
         query: str,
         filter_params: RetrievalFilter | None = None,
         limit: int = 5,
-        candidate_limit: int = 20,
+        candidate_limit: int = 30,
+        prefetch_limit: int = 50,
     ) -> RetrievalResponse:
         """Execute Hybrid RRF retrieval followed by Cross-Encoder reranking with top candidate pool optimization."""
         t0 = time.perf_counter()
-        # Retrieve candidate pool from Hybrid RRF
+        # Retrieve candidate pool from Hybrid RRF ensuring prefetch_limit >= candidate_limit
         hybrid_resp = self.retrieve_hybrid(
             query=query,
             filter_params=filter_params,
             limit=candidate_limit,
+            prefetch_limit=max(prefetch_limit, candidate_limit),
         )
 
         # Rerank candidate chunks using Cross-Encoder
@@ -385,7 +387,8 @@ class HybridRetriever:
         mode: str = "hybrid_rerank",
         filter_params: RetrievalFilter | None = None,
         limit: int = 5,
-        candidate_limit: int = 20,
+        candidate_limit: int = 30,
+        prefetch_limit: int = 50,
     ) -> RetrievalResponse:
         """Unified retrieval entrypoint supporting 'dense', 'bm25', 'hybrid', and 'hybrid_rerank' modes."""
         selected_mode = mode.lower().strip()
@@ -394,13 +397,19 @@ class HybridRetriever:
         elif selected_mode == "bm25":
             return self.retrieve_bm25(query=query, filter_params=filter_params, limit=limit)
         elif selected_mode in ("hybrid", "hybrid_rrf"):
-            return self.retrieve_hybrid(query=query, filter_params=filter_params, limit=limit)
+            return self.retrieve_hybrid(
+                query=query,
+                filter_params=filter_params,
+                limit=limit,
+                prefetch_limit=prefetch_limit,
+            )
         elif selected_mode in ("hybrid_rerank", "rerank"):
             return self.retrieve_hybrid_rerank(
                 query=query,
                 filter_params=filter_params,
                 limit=limit,
                 candidate_limit=candidate_limit,
+                prefetch_limit=prefetch_limit,
             )
         else:
             raise ValueError(

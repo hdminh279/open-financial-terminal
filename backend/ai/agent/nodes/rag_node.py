@@ -209,7 +209,7 @@ def rag_node(
                 query=search_query,
                 filter_params=filter_params,
                 limit=10,
-                candidate_limit=25,
+                candidate_limit=30,
                 mode="hybrid_rerank",
             )
             if response.total_found == 0 and (inferred_form is not None or min_fy is not None):
@@ -218,7 +218,7 @@ def rag_node(
                     query=search_query,
                     filter_params=fallback_filter,
                     limit=10,
-                    candidate_limit=25,
+                    candidate_limit=30,
                     mode="hybrid_rerank",
                 )
 

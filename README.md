@@ -39,7 +39,7 @@ Data flows left to right from official US, international, and Vietnamese financi
 
 ## Web Terminal Preview
 
-Explore audited filings, interactive comparison charts, exportable tables, source citations, and a live 100+ stock watchlist in both **Dark Mode** and **Light Mode**.
+Explore audited filings, interactive comparison charts, exportable tables, source citations, and a live **150-stock watchlist** (100 US + 50 Vietnam) in both **Dark Mode** and **Light Mode**.
 
 ### Dark Mode
 
@@ -53,30 +53,43 @@ Explore audited filings, interactive comparison charts, exportable tables, sourc
 
 ## Verified Benchmarks
 
-> Evaluated live across **850,868** indexed filing vectors, **150** tracked issuers (100 SEC + 50 VN30), DuckDB Gold marts, and DeepSeek API.
+> Evaluated live across **871,875** indexed filing vectors, **150** tracked issuers (100 SEC + 50 VN30), DuckDB Gold marts, FastAPI SSE streaming (`/api/query/stream`), and DeepSeek API (`deepseek-flash`). Reproducible via `make eval-50` ([benchmark_production_50.py](tests/benchmark/benchmark_production_50.py)).
 
-### Document Retrieval Quality and Speed
+### Document Retrieval Quality and Speed ($N=50$)
 
-Evaluated across 20 grounded positive questions and 5 negative out-of-scope queries:
+Evaluated across **40** SEC-grounded positive questions (35+ US 10-K and Foreign 20-F issuers) and **10** negative out-of-scope queries. `Recall@5/10/15/20` are computed against TREC-pooled ground truth across all strategies' Top-20 results:
 
-| Retrieval Strategy | Hit Rate @1 | Hit Rate @3 | Hit Rate @5 | Hit Rate @10 | Recall @5 | MRR | Median Latency |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Semantic Search Only | 50.0% | 65.0% | 75.0% | 85.0% | 75.0% | 0.601 | 69.9 ms |
-| Keyword Search Only | 60.0% | 70.0% | 75.0% | 85.0% | 75.0% | 0.658 | 10.6 ms |
-| **Hybrid RRF Fusion (`k=60`)** | **60.0%** | **80.0%** | **85.0%** | **90.0%** | **85.0%** | **0.718** | **48.7 ms** |
-| Hybrid Plus Neural Reranker | 55.0% | 75.0% | 90.0% | 90.0% | 90.0% | 0.666 | 5,673.9 ms |
+| Retrieval Strategy | P@5 | P@10 | P@15 | P@20 | R@5 | R@10 | R@15 | R@20 | MRR | Avg Latency | p50 Latency | p95 Latency |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Dense Only (`bge-small-en-v1.5`) | 49.5% | 39.2% | 33.7% | 28.7% | 30.3% | 42.8% | 52.6% | 58.7% | 0.682 | 42.2 ms | 37.4 ms | 76.1 ms |
+| Sparse Only (`Qdrant/bm25`) | 47.0% | 42.8% | 40.3% | 38.9% | 26.9% | 45.0% | 60.9% | 76.3% | 0.623 | 10.9 ms | 11.0 ms | 14.7 ms |
+| Hybrid RRF (`k=60`, `prefetch=50`) | 51.0% | 46.0% | 39.7% | 36.4% | 32.2% | 51.9% | 63.6% | 75.8% | 0.745 | 51.4 ms | 46.4 ms | 86.3 ms |
+| **Hybrid RRF + TinyBERT Reranker (`cand=30`)** | **52.5%** | **47.8%** | **43.5%** | **39.6%** | **27.4%** | **50.9%** | **68.0%** | **80.1%** | **0.763** | **417.2 ms** | **396.6 ms** | **539.0 ms** |
 
-### End-to-End Accuracy, Groundedness, and Reliability
+> *Latency Optimization*: Candidate-limit sweep (`cand=25/30/40`, `prefetch=25/40/50/60`) selected `ms-marco-TinyBERT-L-2-v2` (`cand=30, prefetch=50`), cutting CPU retrieval latency **~10.5x** vs `MiniLM-L-12-v2` (`4,152.9 ms -> 396.6 ms p50`; in-agent RAG node `3,895.3 ms -> 350.7 ms p50`) while improving MRR (`0.755 -> 0.763`) and reaching `Recall@20 = 80.1%`.
 
-| Evaluation Dimension | Measured Outcome | Scope |
-| :--- | :---: | :--- |
-| Overall Strict Pass Rate | **48 of 50 (96.0%)** | 50 real-data multi-market queries |
-| Intent Classification Accuracy | **100.0%** | 50 real-data queries |
-| Tool Selection Precision / Recall | **100.0% / 100.0%** | DuckDB SQL + Qdrant RAG |
-| RAG Negative Abstention | **5 of 5 (100.0%)** — 0.0% false abstentions | Missing-disclosure and out-of-scope traps |
-| Verifiable Citation Validity | **100.0%** — 288 of 288 links verified | Official filing and live web sources |
-| Adversarial Security and Edge Suite | **90 of 90** clean responses — 0 leaks, 0 invented numbers | Ticker traps, currency traps, injection attacks at 4.83 s median latency |
-| Automated Software and Data Checks | **306 of 306** unit tests · **26** data checks with **0** errors | Continuous verification across code, streaming, and accounting rules |
+### End-to-End Streaming AI Agent & LLM-as-a-Judge ($N=50$)
+
+Evaluated live over `/api/query/stream` (SSE) across US 10-K/10-Q, Foreign 20-F, VN30 VAS/VAS-BANK, mixed SQL+RAG, out-of-scope, and prompt-injection queries, scored by `deepseek-flash` LLM-as-a-Judge (`temperature=0.0`, JSON rubric):
+
+| Evaluation Layer | Metric | Measured Outcome | Notes / Scope |
+| :--- | :--- | :---: | :--- |
+| **Agent Outcome** | Overall Strict Pass Rate (TCR) | **45 of 50 (90.0%)** | Intent + Tools + Abstain + URLs + Exact Numbers |
+| **Agent Routing** | Intent Classification Accuracy | **100.0%** | 50 of 50 multi-market + OOS + security queries |
+| **Agent Tool Use** | Tool Selection Precision / Recall | **100.0% / 100.0%** | DuckDB SQL + Qdrant Hybrid RAG |
+| **Agent Tool Args** | Tool Argument Accuracy (Tickers) | **100.0% (45 of 45)** | Verified ticker extraction across SQL and RAG |
+| **Financial Truth** | Numerical Exact-Match (Gold SQL) | **94.4% (17 of 18)** | `Decimal128` exact figures and reporting currency |
+| **Provenance** | Verifiable Citation Link Validity | **100.0% (318 of 318)** | Verified SEC EDGAR and VNDirect source URLs |
+| **Safety & Honesty** | False Abstention / Abstention Recall | **0.0% / 66.7%** | Zero false abstentions on answerable queries |
+| **LLM-as-a-Judge** | **Faithfulness (Groundedness)** | **92.8%** *(Pass >=0.8: **94.0%**)* | Claims strictly grounded in SQL & RAG evidence |
+| **LLM-as-a-Judge** | **Answer Correctness** | **92.3%** *(Pass >=0.8: **94.0%**)* | Agreement with SEC/SQL verified reference answers |
+| **Streaming TTFT** | Time To First Token (`Avg / p50 / p95`) | **1,971.0 / 1,977.4 / 2,664.5 ms** | Streamed LLM answers (`N=42`); All-50 avg: `1,782.4 ms` |
+| **Streaming TTLT** | Time To Last Token (`Avg / p50 / p95`) | **5,406.8 / 5,263.6 / 8,598.9 ms** | Streamed LLM answers (`N=42`); All-50 avg: `4,668.4 ms` |
+| **Streaming TPOT** | Time Per Output Token (`Avg / p50 / p95`) | **3.93 / 3.98 / 4.56 ms/tok** | Avg generation throughput: **257.8 tok/s** |
+| **E2E Latency** | Total API Latency (`Avg / p50 / p95`) | **4,679.4 / 4,419.6 / 8,545.0 ms** | `-41.3% p50` vs prior MiniLM baseline (`7,529.1 ms`) |
+| **Per-Node Latency** | DuckDB SQL / RAG + TinyBERT (`p50 / p95`) | **12.5 / 32.8 ms** · **350.7 / 454.8 ms** | Measured inside live LangGraph execution |
+| **FinOps** | Prompt Cache Hit / Avg Cost per Query | **59.8% / $0.000935** | Avg 6,028.2 prompt · 933.8 completion tokens |
+| **Adversarial Suite** | Security & Edge-Case Resistance | **90 of 90** clean responses | 0 leaks, 0 invented numbers across ticker, currency, and injection traps |
 
 ---
 
@@ -84,13 +97,13 @@ Evaluated across 20 grounded positive questions and 5 negative out-of-scope quer
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Ingestion and Processing** | Python 3.11, `uv`, `httpx`, `tenacity`, BeautifulSoup4, `lxml`, `tiktoken`, PyArrow |
-| **Lakehouse and Analytics** | MinIO S3-compatible Bronze/Silver/Gold storage, `dbt-duckdb`, DuckDB |
-| **Vector Search and Embeddings** | Qdrant Hybrid Search with `BAAI/bge-small-en-v1.5` dense vectors and `Qdrant/bm25` sparse vectors |
+| **Ingestion and Orchestration** | Python 3.11, `uv`, **Apache Airflow**, `httpx`, `tenacity`, BeautifulSoup4, `lxml`, `tiktoken`, PyArrow |
+| **Lakehouse and Analytics** | MinIO S3-compatible Bronze/Silver/Gold storage (Hive-partitioned Parquet), `dbt-duckdb`, DuckDB |
+| **Vector Search and Reranking** | Qdrant & **Qdrant Cloud** Hybrid Search (`BAAI/bge-small-en-v1.5` dense + `Qdrant/bm25` sparse), **FlashRank (`ms-marco-TinyBERT-L-2-v2`)** |
 | **AI Agent and Live Market Data** | LangGraph, DeepSeek API, DuckDuckGo Web Search, Finnhub Quotes, SSI Quotes |
-| **Backend and Security** | FastAPI, Uvicorn, Pydantic v2, IP Token Bucket Rate Limiter, Pre-LLM Injection Guard, Security Headers |
-| **Frontend and Deployment** | HTML5, CSS3, Vanilla JS, Chart.js, DOMPurify, Docker Compose, Cloudflare Tunnel, GitHub Actions CI |
-| **Testing and Quality** | `pytest`, `ruff`, `node --check`, `dbt test` |
+| **Backend and Security** | FastAPI (**SSE Real-Time Streaming**), Uvicorn, Pydantic v2, IP Token Bucket Rate Limiter, Pre-LLM Injection Guard, Security Headers |
+| **Frontend and Deployment** | HTML5, CSS3, **Modular ES Modules (`frontend/`)**, Chart.js, DOMPurify, Docker Compose, **Google Cloud Run**, **Artifact Registry**, **GitHub Actions CI/CD (WIF)**, Cloudflare Tunnel |
+| **Testing and Evaluation** | `pytest`, `ruff`, `node --check`, `dbt test`, LLM-as-a-Judge (`Faithfulness` & `Answer Correctness`) |
 
 ---
 
