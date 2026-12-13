@@ -588,7 +588,7 @@ def _process_single_document(
     lang: str,
     current_ts: int,
     active_store: DocumentStore,
-    active_llm: BaseLLMAdapter,
+    llm_adapter: BaseLLMAdapter | None,
     user_doc_retriever: UserDocRetriever | None,
 ) -> tuple[ToolExecutionStatus, list[dict[str, Any]], dict[str, Any], list[dict[str, Any]], str | None]:
     """Run validation, 3-way strategy planning, and extraction for a single owned document."""
@@ -642,6 +642,7 @@ def _process_single_document(
             _localized_doc_status_message("missing_parsed", lang=lang, filename=manifest.filename),
         )
 
+    active_llm = llm_adapter or LLMFactory.get_adapter(profile="chat")
     plan, planner_usage = _plan_doc_strategy(query, parsed_doc, active_llm)
     llm_usages: list[dict[str, Any]] = [planner_usage] if planner_usage is not None else []
 
@@ -771,8 +772,6 @@ def doc_node(
     else:
         active_store = doc_store
 
-    active_llm = llm_adapter or LLMFactory.get_adapter(profile="chat")
-
     def _run_one(
         did: str,
     ) -> tuple[ToolExecutionStatus, list[dict[str, Any]], dict[str, Any], list[dict[str, Any]], str | None]:
@@ -783,7 +782,7 @@ def doc_node(
             lang=lang,
             current_ts=current_ts,
             active_store=active_store,
-            active_llm=active_llm,
+            llm_adapter=llm_adapter,
             user_doc_retriever=user_doc_retriever,
         )
 
