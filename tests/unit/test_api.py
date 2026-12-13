@@ -92,6 +92,9 @@ def test_serve_static_ui(client: TestClient) -> None:
     assert root_resp.status_code == 200
     assert "<title>Corporate Filing Intelligence" in root_resp.text
     assert '<script type="module" src="/static/js/terminal.js"></script>' in root_resp.text
+    assert 'id="attach-doc-btn"' in root_resp.text
+    assert 'id="doc-file-input"' in root_resp.text
+    assert 'id="doc-attachment-bar"' in root_resp.text
 
     css_resp = client.get("/static/styles.css")
     assert css_resp.status_code == 200
@@ -100,7 +103,7 @@ def test_serve_static_ui(client: TestClient) -> None:
     for css_mod, expected_token in (
         ("/static/styles/theme.css", "--bg-app"),
         ("/static/styles/layout.css", ".workstation-container"),
-        ("/static/styles/terminal.css", ".chat-pane"),
+        ("/static/styles/terminal.css", ".doc-attachment-bar"),
         ("/static/styles/watchlist.css", ".stock-terminal-fullscreen"),
     ):
         mod_resp = client.get(css_mod)
@@ -110,6 +113,7 @@ def test_serve_static_ui(client: TestClient) -> None:
     for js_mod in (
         "/static/js/api.js",
         "/static/js/chart.js",
+        "/static/js/documents.js",
         "/static/js/watchlist.js",
         "/static/js/terminal.js",
     ):

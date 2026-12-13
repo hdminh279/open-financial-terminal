@@ -43,7 +43,7 @@
         </button>
 
         <!-- Canvas Toggle Button -->
-        <button id="toggle-canvas-btn" class="canvas-toggle-btn active" title="Bật / Tắt Xem Biểu Đồ" aria-label="Bật tắt xem biểu đồ">
+        <button id="toggle-canvas-btn" class="canvas-toggle-btn" title="Bật / Tắt Xem Biểu Đồ" aria-label="Bật tắt xem biểu đồ">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
             <line x1="15" y1="3" x2="15" y2="21"></line>
@@ -148,7 +148,7 @@
       </aside>
 
       <!-- COLUMN 2: CENTER CONVERSATIONAL AGENT FEED -->
-      <section class="chat-pane" id="chat-pane">
+      <section class="chat-pane canvas-hidden" id="chat-pane">
         <!-- Messages Stream Scroll Area -->
         <div class="messages-viewport" id="messages-container">
           <div class="chat-welcome-hero" id="chat-welcome-hero">
@@ -169,8 +169,33 @@
 
         <!-- Bottom Docked Prompt Input Bar -->
         <div class="chat-input-dock">
+          <!-- Attached PDF / DOCX Documents Status & Selection Bar -->
+          <div class="doc-attachment-bar" id="doc-attachment-bar" style="display: none;">
+            <div class="doc-attachment-list" id="doc-attachment-list"></div>
+            <div class="doc-attachment-notice" id="doc-attachment-notice" style="display: none;" role="alert"></div>
+          </div>
+
           <form class="input-form" id="chat-form">
             <div class="input-container">
+              <input
+                type="file"
+                id="doc-file-input"
+                accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                multiple
+                hidden
+              />
+              <button
+                type="button"
+                id="attach-doc-btn"
+                class="input-icon-btn attach-doc-btn"
+                title="Đính kèm tài liệu PDF hoặc DOCX (tối đa 50 MB, 200 trang)"
+                aria-label="Đính kèm tài liệu PDF hoặc DOCX"
+              >
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+                </svg>
+              </button>
+
               <textarea
                 id="query-input"
                 class="query-textarea"
@@ -194,18 +219,18 @@
       </section>
 
       <!-- DRAGGABLE RESIZER SPLITTER (Kéo để chỉnh độ to giữa Chat và Canvas) -->
-      <div class="pane-resizer" id="pane-resizer" title="Kéo chuột để điều chỉnh độ rộng khung Chat và Biểu đồ"></div>
+      <div class="pane-resizer hidden" id="pane-resizer" title="Kéo chuột để điều chỉnh độ rộng khung Chat và Biểu đồ"></div>
 
       <!-- COLUMN 3: RIGHT DYNAMIC FINANCIAL CANVAS & EVIDENCE -->
-      <aside class="canvas-pane" id="canvas-pane">
+      <aside class="canvas-pane collapsed" id="canvas-pane">
         <!-- Canvas Empty State (Hiển thị khi câu trả lời không có biểu đồ) -->
-        <div class="canvas-empty-state" id="canvas-empty-state" style="display: none;">
+        <div class="canvas-empty-state" id="canvas-empty-state" style="display: flex;">
           <div class="empty-icon">📊</div>
           <div class="empty-title">Không có biểu đồ cho câu trả lời này</div>
           <div class="empty-sub">Nội dung câu trả lời là phân tích văn bản hoặc trích dẫn thuyết minh hồ sơ SEC. Bạn có thể đặt câu hỏi so sánh doanh thu hoặc biên hoạt động để dựng biểu đồ.</div>
         </div>
 
-        <div id="canvas-active-content">
+        <div id="canvas-active-content" style="display: none;">
           <!-- Canvas Top Bar -->
           <div class="canvas-header">
             <div class="canvas-title-group">

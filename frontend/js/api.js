@@ -33,14 +33,20 @@ export function generateUUID() {
  * Stream a research query from POST /api/query/stream using Server-Sent Events.
  */
 export async function streamAgentQuery(queryText, sessionId, handlers = {}) {
-  const { onStatus, onToken } = handlers;
+  const { onStatus, onToken, docId, docIds } = handlers;
+  const payload = {
+    query: queryText,
+    session_id: sessionId,
+  };
+  const resolvedIds = Array.isArray(docIds) && docIds.length > 0 ? docIds : docId ? [docId] : [];
+  if (resolvedIds.length > 0) {
+    payload.doc_id = resolvedIds[0];
+    payload.doc_ids = resolvedIds;
+  }
   const response = await fetch("/api/query/stream", {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-    body: JSON.stringify({
-      query: queryText,
-      session_id: sessionId,
-    }),
+    body: JSON.stringify(payload),
   });
 
   if (!response.ok) {
@@ -155,4 +161,40 @@ export async function deleteWatchlistTickerApi(ticker) {
 
 export async function resetWatchlistApi() {
   return fetch("/api/watchlist/reset", { method: "POST" });
+}
+
+export async function uploadDocumentApi(file) {
+  const formData = new FormData();
+  formData.append("file", file);
+  const resp = await fetch("/api/documents/upload", {
+    method: "POST",
+    body: formData,
+  });
+  let payload = null;
+  try {
+    payload = await resp.json();
+  } catch (_e) {
+    payload = null;
+  }
+  if (!resp.ok) {
+    throw new Error((payload && payload.detail) || `Không thể tải tệp lên (HTTP ${resp.status}).`);
+  }
+  return payload;
+}
+
+export async function fetchDocumentsApi() {
+  const resp = await fetch("/api/documents");
+  if (!resp.ok) return null;
+  return resp.json();
+}
+
+export async function fetchDocumentStatusApi(docId) {
+  const resp = await fetch(`/api/documents/${encodeURIComponent(docId)}/status`);
+  if (!resp.ok) return null;
+  return resp.json();
+}
+
+export async function deleteDocumentApi(docId) {
+  const resp = await fetch(`/api/documents/${encodeURIComponent(docId)}`, { method: "DELETE" });
+  return resp.ok;
 }

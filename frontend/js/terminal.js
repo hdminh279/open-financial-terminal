@@ -14,9 +14,14 @@ import {
   streamAgentQuery,
 } from "./api.js";
 import { createChartController, defaultChartData, exportTableData } from "./chart.js";
+import { createDocumentController } from "./documents.js";
 import { initWatchlistController } from "./watchlist.js";
 
 function formatCitationDisplay(c) {
+  const isUploaded =
+    c.source_type === "user_doc" ||
+    c.source_type === "EvidenceSourceType.USER_DOC" ||
+    c.form === "Uploaded";
   const isWeb = c.source_type === "web" || c.source_type === "EvidenceSourceType.WEB" || c.form === "WEB_NEWS";
   const isVn =
     c.form === "BCTC" || (c.source_url && (c.source_url.includes("vndirect") || c.source_url.includes("vietstock")));
@@ -32,17 +37,21 @@ function formatCitationDisplay(c) {
   }
 
   let company = "";
-  if (isWeb) {
+  if (isUploaded) {
+    company = c.ticker || "Tài liệu tải lên";
+  } else if (isWeb) {
     company = domain || "Tin tức Web";
   } else {
     const rawTicker = c.ticker && c.ticker !== "WEB" ? c.ticker : "";
     company = c.company_name || rawTicker || (isVn ? "BCTC Việt Nam" : "Nguồn kiểm chứng");
   }
 
-  const form = isWeb ? "Live Web" : c.form || "Filing";
+  const form = isUploaded ? "Tài liệu đính kèm" : isWeb ? "Live Web" : c.form || "Filing";
 
   let periodLabel = "";
-  if (!isWeb) {
+  if (isUploaded) {
+    periodLabel = c.fiscal_period || "";
+  } else if (!isWeb) {
     if (c.fiscal_period && c.fiscal_year) {
       periodLabel = c.fiscal_period === "FY" ? `FY${c.fiscal_year}` : `${c.fiscal_period} FY${c.fiscal_year}`;
     } else if (c.fiscal_year) {
@@ -52,10 +61,11 @@ function formatCitationDisplay(c) {
     }
   }
 
-  const url =
-    c.source_url ||
-    (c.cik && !String(c.cik).startsWith("VN:") ? `https://www.sec.gov/edgar/browse/?CIK=${c.cik}` : "#");
-  return { company, form, periodLabel, url };
+  const url = isUploaded
+    ? ""
+    : c.source_url ||
+      (c.cik && !String(c.cik).startsWith("VN:") ? `https://www.sec.gov/edgar/browse/?CIK=${c.cik}` : "#");
+  return { company, form, periodLabel, url, isUploaded };
 }
 
 function translateIntentName(intent) {
@@ -77,6 +87,7 @@ function translateStepName(stepName) {
     "Querying DuckDB": "Truy vấn DuckDB Lakehouse",
     "Searching SEC filings": "Tìm kiếm tài liệu SEC EDGAR",
     "Searching live web": "Tìm kiếm Web thời sự",
+    "Analyzing uploaded document": "Phân tích tài liệu đính kèm",
     "Validating evidence": "Xác thực bằng chứng",
     "Preparing visualization": "Khởi tạo biểu đồ trực quan",
   };
@@ -128,6 +139,14 @@ document.addEventListener("DOMContentLoaded", () => {
   let currentSessionId = generateUUID();
   let isDraggingResizer = false;
   const turnCitationStore = [];
+
+  const docController = createDocumentController({
+    attachBtn: document.getElementById("attach-doc-btn"),
+    fileInput: document.getElementById("doc-file-input"),
+    barEl: document.getElementById("doc-attachment-bar"),
+    listEl: document.getElementById("doc-attachment-list"),
+    noticeEl: document.getElementById("doc-attachment-notice"),
+  });
 
   const chartController = createChartController({
     canvasChartEl: document.getElementById("financial-canvas-chart"),
@@ -222,7 +241,14 @@ document.addEventListener("DOMContentLoaded", () => {
       refEl.textContent = citation.formatted_reference || citation.source_url || "";
     }
     if (linkEl) {
-      linkEl.href = sanitizeUrl(display.url);
+      const safeHref = sanitizeUrl(display.url);
+      if (display.isUploaded || safeHref === "#") {
+        linkEl.style.display = "none";
+        linkEl.removeAttribute("href");
+      } else {
+        linkEl.style.display = "";
+        linkEl.href = safeHref;
+      }
     }
 
     citationDrawerBackdrop.style.display = "block";
@@ -278,12 +304,24 @@ document.addEventListener("DOMContentLoaded", () => {
     allItems.forEach((item) => item.classList.remove("active"));
   }
 
-  function appendUserTurn(text) {
+  function appendUserTurn(text, attachedFilenames = []) {
+    const names = Array.isArray(attachedFilenames)
+      ? attachedFilenames.filter(Boolean)
+      : attachedFilenames
+        ? [attachedFilenames]
+        : [];
     const group = document.createElement("div");
     group.className = "message-group user-turn";
+    const docPillsHtml =
+      names.length > 0
+        ? `<div class="user-attached-docs-row">${names
+            .map((name) => `<span class="user-attached-doc-pill">${escapeHtml(name)}</span>`)
+            .join("")}</div>`
+        : "";
     group.innerHTML = `
       <div class="user-bubble">
-        ${escapeHtml(text)}
+        ${docPillsHtml}
+        <div>${escapeHtml(text)}</div>
       </div>
     `;
     messagesContainer.appendChild(group);
@@ -452,10 +490,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 <button type="button" class="btn-preview-citation" data-turn-idx="${turnIdx}" data-cit-id="${citNum}">
                   Xem trước trích dẫn
                 </button>
-                <a href="${escapeHtml(sanitizeUrl(display.url))}" target="_blank" rel="noopener noreferrer" class="source-link">
+                ${
+                  !display.isUploaded && sanitizeUrl(display.url) !== "#"
+                    ? `<a href="${escapeHtml(sanitizeUrl(display.url))}" target="_blank" rel="noopener noreferrer" class="source-link">
                   <span>Mở nguồn gốc</span>
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
-                </a>
+                </a>`
+                    : ""
+                }
               </div>
             </div>
           `;
@@ -548,11 +590,33 @@ document.addEventListener("DOMContentLoaded", () => {
   async function submitQuery(queryText) {
     if (!queryText) return;
 
+    const activeDocs = docController.getActiveDocuments();
+    const failedDoc = activeDocs.find((d) => d.status === "failed");
+    if (failedDoc) {
+      docController.showNotice(
+        `Tài liệu "${failedDoc.filename}" gặp lỗi xử lý. Vui lòng bỏ chọn hoặc xóa và tải lại.`,
+        true
+      );
+      return;
+    }
+
+    const pendingDoc = activeDocs.find((d) => d.status !== "ready");
+    if (pendingDoc) {
+      docController.showNotice(
+        `Tài liệu "${pendingDoc.filename}" đang xử lý, vui lòng đợi chuyển sang "Hoàn tất" rồi gửi câu hỏi.`,
+        false
+      );
+      return;
+    }
+
+    const activeDocIds = activeDocs.map((d) => d.doc_id);
+    const activeDocNames = activeDocs.map((d) => d.filename);
+
     queryInput.value = "";
     queryInput.style.height = "auto";
     sendBtn.disabled = true;
 
-    appendUserTurn(queryText);
+    appendUserTurn(queryText, activeDocNames);
 
     const loadingId = appendAssistantSkeleton();
     scrollToBottom();
@@ -574,6 +638,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     try {
       const data = await streamAgentQuery(queryText, currentSessionId, {
+        docIds: activeDocIds,
         onStatus: (payload) => {
           if (titleEl && payload.step) {
             titleEl.textContent =
@@ -951,7 +1016,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   async function initializeAppSession() {
-    await loadRecentsSessions();
+    await Promise.all([loadRecentsSessions(), docController.hydrate()]);
     const savedActiveSessionId = localStorage.getItem("current_active_session_id");
     if (savedActiveSessionId) {
       await loadSession(savedActiveSessionId);
