@@ -6,12 +6,13 @@ to elevate exact factual and regulatory answers to Rank 1.
 
 import logging
 import os
+from typing import Any, TypeVar
 
 from flashrank import Ranker, RerankRequest
 
-from backend.ai.retrieval.retriever import RetrievedChunk
-
 logger = logging.getLogger(__name__)
+
+ChunkT = TypeVar("ChunkT", bound=Any)
 
 DEFAULT_RERANKER_MODEL = "ms-marco-TinyBERT-L-2-v2"
 
@@ -29,18 +30,18 @@ class FlashRankReranker:
         resolved_model = model_name or os.getenv("RERANKER_MODEL") or DEFAULT_RERANKER_MODEL
         self.model_name = resolved_model
         logger.info("Initializing FlashRankReranker model '%s' on CPU...", resolved_model)
-        kwargs = {"model_name": resolved_model, "max_length": max_length}
         if cache_dir:
-            kwargs["cache_dir"] = cache_dir
-        self.ranker = Ranker(**kwargs)
+            self.ranker = Ranker(model_name=resolved_model, max_length=max_length, cache_dir=cache_dir)
+        else:
+            self.ranker = Ranker(model_name=resolved_model, max_length=max_length)
 
     def rerank(
         self,
         query: str,
-        chunks: list[RetrievedChunk],
+        chunks: list[ChunkT],
         top_k: int = 10,
-    ) -> list[RetrievedChunk]:
-        """Rerank a list of candidate RetrievedChunk objects.
+    ) -> list[ChunkT]:
+        """Rerank a list of candidate chunk objects exposing chunk_id, text, and model_copy.
 
         Args:
             query: The user query string.
@@ -48,7 +49,7 @@ class FlashRankReranker:
             top_k: Number of reranked chunks to return.
 
         Returns:
-            List of reranked RetrievedChunk instances updated with new score and rank.
+            List of reranked chunk instances updated with new score and rank.
         """
         if not chunks:
             return []
@@ -57,9 +58,9 @@ class FlashRankReranker:
         req = RerankRequest(query=query, passages=passages)
         results = self.ranker.rerank(req)
 
-        reranked_chunks: list[RetrievedChunk] = []
+        reranked_chunks: list[ChunkT] = []
         for rank_idx, item in enumerate(results[:top_k], start=1):
-            original_chunk: RetrievedChunk = item["meta"]
+            original_chunk: ChunkT = item["meta"]
             updated_chunk = original_chunk.model_copy(
                 update={
                     "score": float(item["score"]),
