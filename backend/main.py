@@ -4,9 +4,10 @@ Provides production REST API with CORS support, structured exception handling,
 Medallion Lakehouse endpoints, and static UI file serving.
 """
 
+import asyncio
 import logging
 import os
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -20,8 +21,9 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.core.observability.logging_config import configure_logging
-from backend.deps import close_all_services, get_duckdb_repository, get_s3_storage
+from backend.deps import close_all_services, get_document_ingestion_service, get_duckdb_repository, get_s3_storage
 from backend.routes.companies import router as companies_router
+from backend.routes.documents import router as documents_router
 from backend.routes.health import router as health_router
 from backend.routes.health import telemetry_router
 from backend.routes.history import router as history_router
@@ -36,9 +38,25 @@ logger = logging.getLogger("corporate_filing_intelligence.api")
 IS_PROD = os.getenv("APP_ENV", "local").lower() in ("prod", "production")
 
 
+_DOCUMENT_TTL_CLEANUP_INTERVAL_SECONDS = 3600
+
+
+async def _periodic_document_ttl_cleanup() -> None:
+    """Hourly background loop purging expired user documents from MinIO and Qdrant."""
+    while True:
+        await asyncio.sleep(_DOCUMENT_TTL_CLEANUP_INTERVAL_SECONDS)
+        try:
+            service = get_document_ingestion_service()
+            removed = await asyncio.to_thread(service.cleanup_expired_documents)
+            if removed > 0:
+                logger.info("Document TTL cleanup purged %d expired documents.", removed)
+        except Exception as exc:
+            logger.warning("Document TTL cleanup cycle failed: %s", exc)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Validate security config, warm up DuckDB/S3 on startup, and release HTTP pools on shutdown."""
+    """Validate security config, warm up DuckDB/S3, run hourly TTL cleanup, and release pools on shutdown."""
     validate_security_config()
 
     try:
@@ -54,9 +72,13 @@ async def lifespan(_app: FastAPI):
     except Exception as exc:
         logger.warning("MinIO bucket warmup skipped: %s", exc)
 
+    cleanup_task = asyncio.create_task(_periodic_document_ttl_cleanup())
     try:
         yield
     finally:
+        cleanup_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await cleanup_task
         close_all_services()
 
 
@@ -100,6 +122,7 @@ app.include_router(history_router, prefix="/api")
 app.include_router(health_router, prefix="/api")
 app.include_router(telemetry_router, prefix="/api")
 app.include_router(watchlist_router, prefix="/api")
+app.include_router(documents_router, prefix="/api")
 
 
 # Global Exception Handler

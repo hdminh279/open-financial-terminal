@@ -16,6 +16,7 @@ from backend.ai.retrieval.retriever import HybridRetriever
 from backend.ai.vectordb.qdrant_client import QdrantStorage
 from backend.core.storage.s3_storage import S3Storage
 from backend.services.chat_history import ChatHistoryManager
+from backend.services.documents import DocumentIngestionService, DocumentStore, UserDocumentIndexer
 from backend.services.market.service import QuoteService, WatchlistRepository
 
 _agent_instance: ResearchAgent | None = None
@@ -27,6 +28,7 @@ _qdrant_instance: QdrantStorage | None = None
 _retriever_instance: HybridRetriever | None = None
 _quote_service_instance: QuoteService | None = None
 _watchlist_repo_instance: WatchlistRepository | None = None
+_document_service_instance: DocumentIngestionService | None = None
 _DEPS_LOCK = threading.Lock()
 
 
@@ -155,6 +157,26 @@ def override_chat_history(manager: ChatHistoryManager) -> None:
     """Explicitly override chat history instance (useful for unit testing)."""
     global _history_instance
     _history_instance = manager
+
+
+def get_document_ingestion_service() -> DocumentIngestionService:
+    """Retrieve or lazily initialize the singleton DocumentIngestionService."""
+    global _document_service_instance
+    if _document_service_instance is None:
+        s3 = get_s3_storage()
+        qdrant = get_qdrant_storage()
+        with _DEPS_LOCK:
+            if _document_service_instance is None:
+                store = DocumentStore(s3_storage=s3)
+                indexer = UserDocumentIndexer(qdrant_storage=qdrant)
+                _document_service_instance = DocumentIngestionService(store=store, indexer=indexer)
+    return _document_service_instance
+
+
+def override_document_ingestion_service(service: DocumentIngestionService | None) -> None:
+    """Explicitly override DocumentIngestionService instance (useful for unit testing)."""
+    global _document_service_instance
+    _document_service_instance = service
 
 
 def override_duckdb_repository(repo: DuckDBFinancialRepository) -> None:

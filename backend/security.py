@@ -172,23 +172,31 @@ def get_allowed_origins() -> list[str]:
     return ["http://localhost:8000", "http://127.0.0.1:8000"]
 
 
-def _build_default_limiters() -> tuple[IPTokenBucketRateLimiter, IPTokenBucketRateLimiter]:
+def _build_default_limiters() -> tuple[
+    IPTokenBucketRateLimiter,
+    IPTokenBucketRateLimiter,
+    IPTokenBucketRateLimiter,
+]:
     query_per_min = float(os.getenv("QUERY_RATE_LIMIT_PER_MIN", "15"))
     query_burst = float(os.getenv("QUERY_RATE_BURST", "5"))
+    upload_per_min = float(os.getenv("UPLOAD_RATE_LIMIT_PER_MIN", "5"))
+    upload_burst = float(os.getenv("UPLOAD_RATE_BURST", "3"))
     api_per_min = float(os.getenv("API_RATE_LIMIT_PER_MIN", "60"))
     api_burst = float(os.getenv("API_RATE_BURST", "20"))
     return (
         IPTokenBucketRateLimiter(rate_per_second=query_per_min / 60.0, capacity=query_burst),
+        IPTokenBucketRateLimiter(rate_per_second=upload_per_min / 60.0, capacity=upload_burst),
         IPTokenBucketRateLimiter(rate_per_second=api_per_min / 60.0, capacity=api_burst),
     )
 
 
-_query_limiter, _general_limiter = _build_default_limiters()
+_query_limiter, _upload_limiter, _general_limiter = _build_default_limiters()
 
 
 def reset_rate_limiters() -> None:
     """Reset default rate limiters for test isolation."""
     _query_limiter.reset()
+    _upload_limiter.reset()
     _general_limiter.reset()
 
 
@@ -279,7 +287,12 @@ class SecurityHardeningMiddleware(BaseHTTPMiddleware):
 
         if path.startswith("/api/") and path != "/api/health":
             client_ip = extract_client_ip(request)
-            limiter = _query_limiter if path in ("/api/query", "/api/query/stream") else _general_limiter
+            if path in ("/api/query", "/api/query/stream"):
+                limiter = _query_limiter
+            elif path == "/api/documents/upload":
+                limiter = _upload_limiter
+            else:
+                limiter = _general_limiter
             allowed, retry_after = limiter.allow(client_ip)
             if not allowed:
                 return JSONResponse(
