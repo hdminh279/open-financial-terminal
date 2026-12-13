@@ -64,6 +64,9 @@ def canonicalize_timeline(
     if "Searching live web" in event_by_step:
         sec_idx = steps_to_process.index("Searching SEC filings")
         steps_to_process.insert(sec_idx + 1, "Searching live web")
+    if "Analyzing uploaded document" in event_by_step:
+        val_idx = steps_to_process.index("Validating evidence")
+        steps_to_process.insert(val_idx, "Analyzing uploaded document")
 
     for step_name in steps_to_process:
         if step_name in event_by_step:
@@ -275,6 +278,10 @@ class ResearchAgent:
         self,
         request: AgentRequest | str,
         conversation_history: list[dict[str, Any]] | None = None,
+        *,
+        doc_id: str | None = None,
+        doc_ids: list[str] | None = None,
+        user_id: str | None = None,
     ) -> AgentResponse:
         """Execute end-to-end query workflow across LangGraph state graph."""
         start_time = time.perf_counter()
@@ -288,7 +295,13 @@ class ResearchAgent:
             guard_latency_ms = round((time.perf_counter() - start_time) * 1000, 2)
             return self._build_injection_response(query_text, injection_rule, guard_latency_ms)
 
-        cache_key = _normalize_cache_key(query_text) if not conversation_history else ""
+        resolved_doc_ids: list[str] = []
+        for raw_id in [*(doc_ids or []), *([doc_id] if doc_id else [])]:
+            if raw_id and raw_id not in resolved_doc_ids:
+                resolved_doc_ids.append(raw_id)
+
+        # Never share global TTLQueryCache across user-uploaded document queries
+        cache_key = _normalize_cache_key(query_text) if not conversation_history and not resolved_doc_ids else ""
 
         if cache_key:
             cached_resp = self._query_cache.get(cache_key)
@@ -299,6 +312,9 @@ class ResearchAgent:
         initial_state: AgentState = {
             "query": query_text,
             "conversation_history": conversation_history or [],
+            "doc_id": resolved_doc_ids[0] if resolved_doc_ids else None,
+            "doc_ids": resolved_doc_ids or None,
+            "user_id": user_id,
             "tool_results": [],
             "evidence_items": [],
             "citations": [],
@@ -322,6 +338,10 @@ class ResearchAgent:
         request: AgentRequest | str,
         conversation_history: list[dict[str, Any]] | None = None,
         llm_adapter: BaseLLMAdapter | None = None,
+        *,
+        doc_id: str | None = None,
+        doc_ids: list[str] | None = None,
+        user_id: str | None = None,
     ) -> Iterator[dict[str, Any]]:
         """Stream LangGraph node progress events, synthesis token deltas, and final AgentResponse."""
         start_time = time.perf_counter()
@@ -337,7 +357,12 @@ class ResearchAgent:
             yield {"event": "done", "data": resp}
             return
 
-        cache_key = _normalize_cache_key(query_text) if not conversation_history else ""
+        resolved_doc_ids: list[str] = []
+        for raw_id in [*(doc_ids or []), *([doc_id] if doc_id else [])]:
+            if raw_id and raw_id not in resolved_doc_ids:
+                resolved_doc_ids.append(raw_id)
+
+        cache_key = _normalize_cache_key(query_text) if not conversation_history and not resolved_doc_ids else ""
         if cache_key:
             cached_resp = self._query_cache.get(cache_key)
             if cached_resp is not None:
@@ -351,6 +376,9 @@ class ResearchAgent:
         merged_state: dict[str, Any] = {
             "query": query_text,
             "conversation_history": conversation_history or [],
+            "doc_id": resolved_doc_ids[0] if resolved_doc_ids else None,
+            "doc_ids": resolved_doc_ids or None,
+            "user_id": user_id,
             "tool_results": [],
             "evidence_items": [],
             "citations": [],

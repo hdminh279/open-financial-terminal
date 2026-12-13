@@ -4,10 +4,11 @@ Defines request and response payloads for natural language research queries,
 direct financial metrics, company metadata, chat session persistence, and health probes.
 """
 
+import re
 from datetime import UTC, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
 from backend.ai.agent.contracts import (
     AbstentionInfo,
@@ -18,6 +19,8 @@ from backend.ai.agent.contracts import (
     ReportSection,
     ToolExecutionResult,
 )
+
+_UUID4_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$")
 
 
 class QueryRequest(BaseModel):
@@ -36,10 +39,41 @@ class QueryRequest(BaseModel):
         pattern=r"^[A-Za-z0-9_-]{1,64}$",
         description="Optional conversation session ID to persist or append to chat history",
     )
+    doc_id: str | None = Field(
+        default=None,
+        pattern=r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+        description="Optional uploaded document UUIDv4 to analyze or compare against SEC/VN30 filings",
+    )
+    doc_ids: list[str] = Field(
+        default_factory=list,
+        max_length=5,
+        description="Optional list of up to 5 uploaded document UUIDv4s to analyze or compare together",
+    )
     user_context: dict[str, Any] | None = Field(
         default=None,
         description="Optional contextual filters or user preferences",
     )
+
+    @field_validator("doc_ids")
+    @classmethod
+    def _validate_doc_ids(cls, value: list[str]) -> list[str]:
+        cleaned: list[str] = []
+        for item in value:
+            if not isinstance(item, str) or not _UUID4_RE.match(item.strip()):
+                raise ValueError("Each doc_ids entry must be a valid UUIDv4.")
+            cleaned.append(item.strip().lower())
+        return cleaned
+
+    def get_resolved_doc_ids(self) -> list[str]:
+        """Return deduplicated lowercase UUIDv4 document IDs preserving input order (max 5)."""
+        ordered: list[str] = []
+        seen: set[str] = set()
+        for raw in [*(self.doc_ids or []), *([self.doc_id] if self.doc_id else [])]:
+            did = raw.strip().lower()
+            if did and did not in seen:
+                seen.add(did)
+                ordered.append(did)
+        return ordered[:5]
 
 
 class QueryResponse(BaseModel):

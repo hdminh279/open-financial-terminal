@@ -125,8 +125,18 @@ def execute_query(
     previous_history = [{"role": m.role, "content": m.content, "metadata": m.metadata} for m in session.messages[-6:]]
     history.add_user_message(session_id=session_id, content=cleaned_query, user_id=user_id)
 
+    resolved_docs = request.get_resolved_doc_ids()
     try:
-        agent_resp = agent.query(cleaned_query, conversation_history=previous_history)
+        if resolved_docs:
+            agent_resp = agent.query(
+                cleaned_query,
+                conversation_history=previous_history,
+                doc_id=resolved_docs[0],
+                doc_ids=resolved_docs,
+                user_id=user_id,
+            )
+        else:
+            agent_resp = agent.query(cleaned_query, conversation_history=previous_history)
         return _finalize_query_turn(
             cleaned_query=cleaned_query,
             request_id=request_id,
@@ -193,9 +203,22 @@ def stream_query_endpoint(
     previous_history = [{"role": m.role, "content": m.content, "metadata": m.metadata} for m in session.messages[-6:]]
     history.add_user_message(session_id=session_id, content=cleaned_query, user_id=user_id)
 
+    resolved_docs = request.get_resolved_doc_ids()
+
     def _event_stream() -> Iterator[str]:
         try:
-            for item in agent.stream_query(cleaned_query, conversation_history=previous_history):
+            stream_iter = (
+                agent.stream_query(
+                    cleaned_query,
+                    conversation_history=previous_history,
+                    doc_id=resolved_docs[0],
+                    doc_ids=resolved_docs,
+                    user_id=user_id,
+                )
+                if resolved_docs
+                else agent.stream_query(cleaned_query, conversation_history=previous_history)
+            )
+            for item in stream_iter:
                 ev_type = item.get("event", "status")
                 ev_data = item.get("data")
                 if ev_type == "done" and isinstance(ev_data, AgentResponse):

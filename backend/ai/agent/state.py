@@ -32,6 +32,9 @@ class AgentState(TypedDict, total=False):
     query: str
     intent: str
     conversation_history: list[dict[str, Any]] | None
+    user_id: str | None
+    doc_id: str | None
+    doc_ids: list[str] | None
     routing_decision: dict[str, Any] | None
     query_plan: dict[str, Any] | None
     sql_params: dict[str, Any] | None
@@ -43,6 +46,7 @@ class AgentState(TypedDict, total=False):
     sql_data: dict[str, Any] | None
     rag_data: dict[str, Any] | None
     web_data: dict[str, Any] | None
+    doc_data: dict[str, Any] | None
 
     # 3. Accumulated Logs & Evidences (Reducers for parallel Fan-Out/Fan-In)
     tool_results: Annotated[list[dict[str, Any]], operator.add]

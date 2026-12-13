@@ -104,18 +104,95 @@ class AbstentionGate:
         sql_results = [r for r in tool_results if r.get("tool_name") == "financial_sql_tool"]
         rag_results = [r for r in tool_results if r.get("tool_name") == "hybrid_retriever"]
         web_results = [r for r in tool_results if r.get("tool_name") == "web_search_tool"]
+        doc_results = [r for r in tool_results if r.get("tool_name") == "user_doc_tool"]
 
         sql_success = any(r.get("status") == ToolExecutionStatus.SUCCESS.value for r in sql_results)
         rag_success = any(r.get("status") == ToolExecutionStatus.SUCCESS.value for r in rag_results)
         web_success = any(r.get("status") == ToolExecutionStatus.SUCCESS.value for r in web_results)
+        doc_success = any(r.get("status") == ToolExecutionStatus.SUCCESS.value for r in doc_results)
 
         sql_failed = any(r.get("status") == ToolExecutionStatus.TOOL_FAILED.value for r in sql_results)
         rag_failed = any(r.get("status") == ToolExecutionStatus.TOOL_FAILED.value for r in rag_results)
         web_failed = any(r.get("status") == ToolExecutionStatus.TOOL_FAILED.value for r in web_results)
+        doc_failed = any(r.get("status") == ToolExecutionStatus.TOOL_FAILED.value for r in doc_results)
+        doc_error_msg = next((str(r["error_message"]) for r in doc_results if r.get("error_message")), None)
 
         # -------------------------------------------------------------
         # Tier 3: Intent-Specific Granular Resolution
         # -------------------------------------------------------------
+        # Uploaded-document evaluation (pure document mode and cross-corpus comparison)
+        if doc_results:
+            other_invoked = bool(sql_results or rag_results or web_results)
+            other_success = sql_success or rag_success or web_success
+            other_failed = sql_failed or rag_failed or web_failed
+
+            if not other_invoked:
+                if doc_failed:
+                    return AbstentionInfo(
+                        is_abstaining=True,
+                        is_partial=False,
+                        reason=AbstentionReason.TOOL_ERROR,
+                        explanation=doc_error_msg
+                        or "A technical error occurred while analyzing the uploaded document.",
+                    )
+                if not doc_success or len(evidence_items) == 0:
+                    default_doc_msg = (
+                        "Không tìm thấy thông tin phù hợp trong tài liệu đính kèm."
+                        if query_lang == "vi"
+                        else "No matching disclosures were found in the attached document."
+                    )
+                    return AbstentionInfo(
+                        is_abstaining=True,
+                        is_partial=False,
+                        reason=AbstentionReason.INSUFFICIENT_EVIDENCE,
+                        explanation=doc_error_msg or default_doc_msg,
+                    )
+                return AbstentionInfo(is_abstaining=False, is_partial=False)
+
+            if not doc_success and not other_success:
+                reason = (
+                    AbstentionReason.TOOL_ERROR
+                    if (doc_failed or other_failed)
+                    else AbstentionReason.INSUFFICIENT_EVIDENCE
+                )
+                return AbstentionInfo(
+                    is_abstaining=True,
+                    is_partial=False,
+                    reason=reason,
+                    explanation=doc_error_msg
+                    or f"Unable to retrieve verified evidence from the uploaded document or filings for {ticker_str}.",
+                )
+
+            if doc_success and not other_success:
+                note = (
+                    f"Đã trích xuất dữ liệu từ tài liệu đính kèm, nhưng không tìm thấy số liệu/hồ sơ đối chiếu cho {ticker_str}."
+                    if query_lang == "vi"
+                    else f"Evidence was extracted from the uploaded document, but verified filing data for {ticker_str} was unavailable."
+                )
+                return AbstentionInfo(
+                    is_abstaining=True,
+                    is_partial=True,
+                    reason=AbstentionReason.TOOL_ERROR if other_failed else AbstentionReason.INSUFFICIENT_EVIDENCE,
+                    explanation=note,
+                    unsupported_aspects=["sec_comparison_corpus"],
+                )
+
+            if other_success and not doc_success:
+                note = doc_error_msg or (
+                    "Đã truy xuất số liệu từ hồ sơ chính thức, nhưng không tìm thấy thông tin đối chiếu trong tài liệu đính kèm."
+                    if query_lang == "vi"
+                    else "Official filing data was retrieved, but no matching evidence was found in the attached document."
+                )
+                return AbstentionInfo(
+                    is_abstaining=True,
+                    is_partial=True,
+                    reason=AbstentionReason.TOOL_ERROR if doc_failed else AbstentionReason.INSUFFICIENT_EVIDENCE,
+                    explanation=note,
+                    unsupported_aspects=["uploaded_document"],
+                )
+
+            return AbstentionInfo(is_abstaining=False, is_partial=False)
+
         # Pure Live Web Search evaluation (decisive abstention with zero unrelated tables)
         if web_results and not sql_results and not rag_results:
             web_abstention_msg = render_template("web_news_abstention", lang=query_lang)

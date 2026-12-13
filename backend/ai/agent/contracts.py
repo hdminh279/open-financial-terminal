@@ -118,6 +118,7 @@ class EvidenceSourceType(str, Enum):
     SQL = "sql"
     RAG = "rag"
     WEB = "web"
+    USER_DOC = "user_doc"
 
 
 class ExecutionStrategy(str, Enum):

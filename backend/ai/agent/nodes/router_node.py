@@ -23,11 +23,19 @@ def router_node(state: AgentState, router: IntentRouter | None = None) -> dict[s
         active_router = router
 
     decision = active_router.route(query, conversation_history=history)
+    has_doc = bool(state.get("doc_id") or state.get("doc_ids"))
+
+    resolved_intent = decision.intent
+    if has_doc:
+        if resolved_intent == IntentType.OUT_OF_SCOPE:
+            resolved_intent = IntentType.TEXTUAL_RESEARCH
+        elif resolved_intent == IntentType.FINANCIAL_METRIC and decision.tickers:
+            resolved_intent = IntentType.MIXED_RESEARCH
 
     step_understanding = {
         "step": "Understanding question",
         "status": "completed",
-        "description": f"Classified intent as {decision.intent.value} ({decision.execution_strategy.value})",
+        "description": f"Classified intent as {resolved_intent.value} ({decision.execution_strategy.value})",
         "duration_ms": None,
     }
 
@@ -37,13 +45,13 @@ def router_node(state: AgentState, router: IntentRouter | None = None) -> dict[s
     )
     step_metrics = {
         "step": "Resolving metrics",
-        "status": "completed" if decision.intent != IntentType.OUT_OF_SCOPE else "skipped",
-        "description": metrics_desc if decision.intent != IntentType.OUT_OF_SCOPE else "Skipped for out-of-scope query",
+        "status": "completed" if resolved_intent != IntentType.OUT_OF_SCOPE else "skipped",
+        "description": metrics_desc if resolved_intent != IntentType.OUT_OF_SCOPE else "Skipped for out-of-scope query",
         "duration_ms": None,
     }
 
     state_update: dict[str, Any] = {
-        "intent": decision.intent.value,
+        "intent": resolved_intent.value,
         "routing_decision": decision.model_dump(),
         "query_plan": decision.query_plan.model_dump() if decision.query_plan else None,
         "sql_params": decision.sql_params.model_dump() if decision.sql_params else None,
@@ -60,8 +68,9 @@ def router_node(state: AgentState, router: IntentRouter | None = None) -> dict[s
 def route_next_step(state: AgentState) -> list[str] | str:
     """LangGraph conditional edge function determining fan-out or direct routing."""
     intent = state.get("intent")
+    has_doc = bool(state.get("doc_id") or state.get("doc_ids"))
 
-    if intent == IntentType.OUT_OF_SCOPE.value:
+    if intent == IntentType.OUT_OF_SCOPE.value and not has_doc:
         return "abstention_node"
 
     routing_decision = state.get("routing_decision") or {}
@@ -71,6 +80,17 @@ def route_next_step(state: AgentState) -> list[str] | str:
     requires_sql = query_plan.get("requires_sql", False) or ("financial_sql_tool" in target_tools)
     requires_rag = query_plan.get("requires_rag", False) or ("hybrid_retriever" in target_tools)
     requires_web = query_plan.get("requires_web", False) or ("web_search_tool" in target_tools)
+
+    if has_doc:
+        tickers = list(routing_decision.get("tickers") or query_plan.get("tickers") or [])
+        doc_nodes: list[str] = ["doc_node"]
+        if tickers and requires_sql:
+            doc_nodes.append("sql_node")
+        if tickers and requires_rag:
+            doc_nodes.append("rag_node")
+        if requires_web:
+            doc_nodes.append("web_node")
+        return doc_nodes if len(doc_nodes) > 1 else doc_nodes[0]
 
     selected_nodes: list[str] = []
     if requires_sql:

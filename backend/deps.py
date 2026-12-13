@@ -13,6 +13,7 @@ from backend.ai.agent.tools.duckdb_repository import DuckDBFinancialRepository
 from backend.ai.agent.tools.financial_sql_tool import FinancialSQLTool
 from backend.ai.llm.factory import LLMFactory
 from backend.ai.retrieval.retriever import HybridRetriever
+from backend.ai.retrieval.user_doc_retriever import UserDocRetriever
 from backend.ai.vectordb.qdrant_client import QdrantStorage
 from backend.core.storage.s3_storage import S3Storage
 from backend.services.chat_history import ChatHistoryManager
@@ -26,6 +27,7 @@ _sql_tool_instance: FinancialSQLTool | None = None
 _s3_instance: S3Storage | None = None
 _qdrant_instance: QdrantStorage | None = None
 _retriever_instance: HybridRetriever | None = None
+_user_doc_retriever_instance: UserDocRetriever | None = None
 _quote_service_instance: QuoteService | None = None
 _watchlist_repo_instance: WatchlistRepository | None = None
 _document_service_instance: DocumentIngestionService | None = None
@@ -90,6 +92,17 @@ def get_retriever() -> HybridRetriever:
     return _retriever_instance
 
 
+def get_user_doc_retriever() -> UserDocRetriever:
+    """Retrieve or lazily initialize the singleton UserDocRetriever sharing HybridRetriever models."""
+    global _user_doc_retriever_instance
+    if _user_doc_retriever_instance is None:
+        hybrid = get_retriever()
+        with _DEPS_LOCK:
+            if _user_doc_retriever_instance is None:
+                _user_doc_retriever_instance = UserDocRetriever.from_hybrid_retriever(hybrid)
+    return _user_doc_retriever_instance
+
+
 def get_quote_service() -> QuoteService:
     """Retrieve or lazily initialize the singleton QuoteService."""
     global _quote_service_instance
@@ -132,6 +145,8 @@ def get_research_agent() -> ResearchAgent:
                 compiled = build_agent_graph(
                     sql_tool_provider=get_sql_tool,
                     retriever_provider=get_retriever,
+                    doc_store_provider=lambda: get_document_ingestion_service().store,
+                    user_doc_retriever_provider=get_user_doc_retriever,
                 )
                 _agent_instance = ResearchAgent(compiled_graph=compiled)
     return _agent_instance
