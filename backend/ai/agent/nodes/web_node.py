@@ -46,8 +46,38 @@ def web_node(
     query_str = raw_params.get("search_query") or state.get("query", "").strip()
     max_results = raw_params.get("max_results", 5)
 
+    routing_decision = state.get("routing_decision") or {}
+    tickers = [str(t).strip().upper() for t in (routing_decision.get("tickers") or []) if str(t).strip()]
+    primary_ticker = tickers[0] if tickers else "WEB"
+
     try:
-        response = tool.search(query=query_str, max_results=max_results)
+        # When searching latest news for multiple tickers at once, fan out per ticker so news
+        # engines do not require a single article to mention every company simultaneously.
+        if len(tickers) >= 2 and tool._is_news_query(query_str):
+            per_ticker_k = max(2, min(3, max_results))
+            merged_items = []
+            seen_urls: set[str] = set()
+            last_err: str | None = None
+            for ticker in tickers[:4]:
+                sub_resp = tool.search(query=f"{ticker} latest news today", max_results=per_ticker_k)
+                if sub_resp.error and not sub_resp.results:
+                    last_err = sub_resp.error
+                for item in sub_resp.results:
+                    if item.url not in seen_urls:
+                        seen_urls.add(item.url)
+                        merged_items.append(item)
+            response = (
+                tool.search(query=query_str, max_results=max_results)
+                if not merged_items
+                else type(sub_resp)(
+                    query=query_str,
+                    total_found=len(merged_items[: max(max_results, 6)]),
+                    results=merged_items[: max(max_results, 6)],
+                    error=last_err if not merged_items else None,
+                )
+            )
+        else:
+            response = tool.search(query=query_str, max_results=max_results)
         elapsed_ms = (time.perf_counter() - start_time) * 1000
 
         if response.error:
@@ -64,10 +94,6 @@ def web_node(
             execution_time_ms=elapsed_ms,
             error_message=response.error,
         )
-
-        routing_decision = state.get("routing_decision") or {}
-        tickers = routing_decision.get("tickers") or []
-        primary_ticker = tickers[0] if tickers else "WEB"
 
         evidence_items: list[dict[str, Any]] = []
         for idx, item in enumerate(response.results):

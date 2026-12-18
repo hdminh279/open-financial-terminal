@@ -198,3 +198,35 @@ export async function deleteDocumentApi(docId) {
   const resp = await fetch(`/api/documents/${encodeURIComponent(docId)}`, { method: "DELETE" });
   return resp.ok;
 }
+
+export async function transcribeVoiceApi(audioBlob, language = "auto", signal = undefined) {
+  const ext = audioBlob.type && audioBlob.type.includes("ogg")
+    ? "ogg"
+    : audioBlob.type && audioBlob.type.includes("mp4")
+      ? "mp4"
+      : audioBlob.type && audioBlob.type.includes("wav")
+        ? "wav"
+        : "webm";
+
+  const formData = new FormData();
+  formData.append("audio", audioBlob, `recording.${ext}`);
+  formData.append("language", language || "auto");
+
+  const resp = await fetch("/api/voice/transcribe", {
+    method: "POST",
+    body: formData,
+    signal,
+  });
+
+  let payload = null;
+  try {
+    payload = await resp.json();
+  } catch (_e) {
+    payload = null;
+  }
+
+  if (!resp.ok) {
+    throw new Error((payload && payload.detail) || `Không thể nhận diện giọng nói (HTTP ${resp.status}).`);
+  }
+  return payload;
+}

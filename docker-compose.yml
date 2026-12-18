@@ -19,6 +19,7 @@ services:
       - ./configs:/app/configs
       - ./transform/:/app/transform
       - ./data:/app/data
+      - ./models:/app/models
     ports:
       - "8000:8000"
     working_dir: /app
@@ -27,7 +28,8 @@ services:
     command: uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir /app/backend --reload-dir /app/frontend --reload-dir /app/configs
 
   minio:
-    image: minio/minio:latest
+    image: cgr.dev/chainguard/minio:latest
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     container_name: corporate_filing_minio
     command: server /data --console-address ":9001"
     environment:

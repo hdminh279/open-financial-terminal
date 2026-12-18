@@ -14,7 +14,8 @@ ENV PYTHONUNBUFFERED=1 \
     HOME=/home/appuser \
     PATH="/app/.venv/bin:$PATH" \
     FASTEMBED_CACHE_PATH=/app/models/fastembed \
-    HF_HOME=/app/models/huggingface
+    HF_HOME=/app/models/huggingface \
+    WHISPER_MODEL_DIR=/app/models/whisper
 
 RUN groupadd --gid ${APP_GID} appuser \
     && useradd --uid ${APP_UID} --gid ${APP_GID} --create-home --shell /usr/sbin/nologin appuser
@@ -29,7 +30,7 @@ COPY --chown=root:root frontend ./frontend
 COPY --chown=root:root configs ./configs
 
 # Grant write access strictly to runtime, data, log, model, and cache directories
-RUN mkdir -p /app/data /app/logs /app/models/fastembed /app/models/huggingface /home/appuser/.cache /home/appuser/.duckdb \
+RUN mkdir -p /app/data /app/logs /app/models/fastembed /app/models/huggingface /app/models/whisper /home/appuser/.cache /home/appuser/.duckdb \
     && chown -R appuser:appuser /app/data /app/logs /app/models /home/appuser \
     && chmod -R u=rwX,g=rX,o= /app/data /app/logs /app/models /home/appuser
 

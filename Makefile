@@ -27,6 +27,9 @@ prod-down: ## Stop production stack
 dev: ## Run FastAPI backend locally with hot reload (requires MinIO & Qdrant running)
 	$(UV) run uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir backend --reload-dir frontend --reload-dir configs
 
+voice-warmup: ## Pre-download and load local Whisper STT model into ./models/whisper
+	$(UV) run python -c "from backend.deps import get_voice_service; svc = get_voice_service(); svc.warmup(); print(svc.get_status())"
+
 dbt: ## Build DuckDB Gold financial marts & run dbt data quality tests (Laptop)
 	cd transform && $(UV) run dbt build --target local
 

@@ -29,6 +29,7 @@ from backend.routes.health import telemetry_router
 from backend.routes.history import router as history_router
 from backend.routes.metrics import router as metrics_router
 from backend.routes.query import router as query_router
+from backend.routes.voice import router as voice_router
 from backend.routes.watchlist import router as watchlist_router
 from backend.security import SecurityHardeningMiddleware, get_allowed_origins, validate_security_config
 
@@ -123,6 +124,7 @@ app.include_router(health_router, prefix="/api")
 app.include_router(telemetry_router, prefix="/api")
 app.include_router(watchlist_router, prefix="/api")
 app.include_router(documents_router, prefix="/api")
+app.include_router(voice_router, prefix="/api")
 
 
 # Global Exception Handler

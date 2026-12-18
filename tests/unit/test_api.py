@@ -95,6 +95,8 @@ def test_serve_static_ui(client: TestClient) -> None:
     assert 'id="attach-doc-btn"' in root_resp.text
     assert 'id="doc-file-input"' in root_resp.text
     assert 'id="doc-attachment-bar"' in root_resp.text
+    assert 'id="voice-mic-btn"' in root_resp.text
+    assert 'id="voice-recorder-bar"' in root_resp.text
 
     css_resp = client.get("/static/styles.css")
     assert css_resp.status_code == 200
@@ -114,6 +116,7 @@ def test_serve_static_ui(client: TestClient) -> None:
         "/static/js/api.js",
         "/static/js/chart.js",
         "/static/js/documents.js",
+        "/static/js/voice.js",
         "/static/js/watchlist.js",
         "/static/js/terminal.js",
     ):

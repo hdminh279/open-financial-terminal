@@ -11,6 +11,7 @@ import threading
 import time
 import xml.etree.ElementTree as ET
 from collections import OrderedDict
+from datetime import UTC, datetime
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
@@ -108,13 +109,21 @@ class WebSearchTool:
     MAX_RSS_RESPONSE_BYTES = 2 * 1024 * 1024
     _UNSAFE_XML_RE = re.compile(r"<!(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
 
-    def _search_google_news_rss(self, query_str: str, max_results: int) -> list[WebSearchResultItem]:
+    def _search_google_news_rss(
+        self,
+        query_str: str,
+        max_results: int,
+        recency_when: str | None = None,
+    ) -> list[WebSearchResultItem]:
         """Fallback live news lookup via Google News RSS (zero-cost, no API key)."""
-        has_vi = bool(re.search(r"[\u00C0-\u1EF9]", query_str))
+        effective_q = query_str
+        if recency_when and "when:" not in effective_q.lower():
+            effective_q = f"{effective_q} {recency_when}"
+        has_vi = bool(re.search(r"[\u00C0-\u1EF9]", effective_q))
         params = (
-            {"q": query_str, "hl": "vi", "gl": "VN", "ceid": "VN:vi"}
+            {"q": effective_q, "hl": "vi", "gl": "VN", "ceid": "VN:vi"}
             if has_vi
-            else {"q": query_str, "hl": "en-US", "gl": "US", "ceid": "US:en"}
+            else {"q": effective_q, "hl": "en-US", "gl": "US", "ceid": "US:en"}
         )
         resp = httpx.get(
             "https://news.google.com/rss/search",
@@ -156,6 +165,11 @@ class WebSearchTool:
         r"\b(?:tin\s+tức|bản\s+tin|mới\s+nhất|hôm\s+nay|gần\s+đây|news|latest|breaking|today|recent|headlines?)\b",
         re.IGNORECASE,
     )
+    _TODAY_QUERY_RE = re.compile(
+        r"\b(?:hôm\s+nay|ngày\s+hôm\s+nay|today'?s|today|breaking)\b",
+        re.IGNORECASE,
+    )
+    _YEAR_IN_QUERY_RE = re.compile(r"\b20\d{2}\b")
     _NEWS_FILLER_RE = re.compile(
         r"\b(?:cho\s+tôi|cho\s+mình|hãy|xem|tìm|cập\s+nhật|tin\s+tức|bản\s+tin|mới\s+nhất|ngày\s+hôm\s+nay|hôm\s+nay|gần\s+đây|về|của"
         r"|please|give\s+me|find|latest|breaking|today'?s|today|recent|news|about|on|for)\b",
@@ -166,6 +180,21 @@ class WebSearchTool:
     def _is_news_query(cls, query_str: str) -> bool:
         """Return True when the search query targets current news or headlines."""
         return bool(cls._NEWS_QUERY_RE.search(query_str))
+
+    @classmethod
+    def _resolve_recency_window(cls, query_str: str) -> tuple[str, str]:
+        """Return (ddgs_timelimit, google_rss_when) dynamically based on query urgency."""
+        if cls._TODAY_QUERY_RE.search(query_str):
+            return "d", "when:2d"
+        return "w", "when:7d"
+
+    @classmethod
+    def _augment_date_for_text_fallback(cls, query_str: str) -> str:
+        """Append current UTC date (YYYY-MM) to recency text fallback queries when no year is present."""
+        if cls._YEAR_IN_QUERY_RE.search(query_str):
+            return query_str
+        today_stamp = datetime.now(UTC).strftime("%Y-%m-%d")
+        return f"{query_str} {today_stamp}"
 
     @classmethod
     def _normalize_news_query(cls, query_str: str) -> str:
@@ -196,7 +225,12 @@ class WebSearchTool:
                 break
         return merged
 
-    def _search_ddgs_news(self, query_str: str, max_results: int) -> list[WebSearchResultItem]:
+    def _search_ddgs_news(
+        self,
+        query_str: str,
+        max_results: int,
+        timelimit: str | None = None,
+    ) -> list[WebSearchResultItem]:
         """Execute DuckDuckGo News search returning dated news articles."""
         if DDGS is None:
             return []
@@ -204,7 +238,10 @@ class WebSearchTool:
             if not hasattr(ddgs, "news"):
                 return []
             try:
-                raw_items = ddgs.news(query_str, max_results=max_results)
+                if timelimit:
+                    raw_items = ddgs.news(query_str, max_results=max_results, timelimit=timelimit)
+                else:
+                    raw_items = ddgs.news(query_str, max_results=max_results)
             except TypeError:
                 raw_items = ddgs.news(keywords=query_str, max_results=max_results)  # type: ignore
 
@@ -227,13 +264,21 @@ class WebSearchTool:
                 )
             return items
 
-    def _search_ddgs_text(self, query_str: str, max_results: int) -> list[WebSearchResultItem]:
+    def _search_ddgs_text(
+        self,
+        query_str: str,
+        max_results: int,
+        timelimit: str | None = None,
+    ) -> list[WebSearchResultItem]:
         """Execute standard DuckDuckGo web search."""
         if DDGS is None:
             raise RuntimeError("DuckDuckGo Search package is not installed")
         with DDGS(timeout=self.timeout) as ddgs:
             try:
-                raw_items = ddgs.text(query_str, max_results=max_results)
+                if timelimit:
+                    raw_items = ddgs.text(query_str, max_results=max_results, timelimit=timelimit)
+                else:
+                    raw_items = ddgs.text(query_str, max_results=max_results)
             except TypeError:
                 raw_items = ddgs.text(keywords=query_str, max_results=max_results)  # type: ignore
 
@@ -287,18 +332,23 @@ class WebSearchTool:
         results: list[WebSearchResultItem] = []
         last_error: Exception | None = None
         is_news_mode = self.enable_rss_fallback and self._is_news_query(query_str)
+        ddgs_timelimit, rss_when = self._resolve_recency_window(query_str) if is_news_mode else (None, None)
 
         if is_news_mode:
             news_query = self._normalize_news_query(query_str)
             rss_items: list[WebSearchResultItem] = []
             ddgs_news_items: list[WebSearchResultItem] = []
             try:
-                rss_items = self._search_google_news_rss(news_query, clamped_max)
+                rss_items = self._search_google_news_rss(news_query, clamped_max, recency_when=rss_when)
+                if not rss_items and rss_when == "when:2d":
+                    rss_items = self._search_google_news_rss(news_query, clamped_max, recency_when="when:7d")
             except Exception as rss_exc:
                 last_error = rss_exc
                 logger.warning("Google News RSS search failed for '%s': %s", news_query, rss_exc)
             try:
-                ddgs_news_items = self._search_ddgs_news(news_query, clamped_max)
+                ddgs_news_items = self._search_ddgs_news(news_query, clamped_max, timelimit=ddgs_timelimit)
+                if not ddgs_news_items and ddgs_timelimit == "d":
+                    ddgs_news_items = self._search_ddgs_news(news_query, clamped_max, timelimit="w")
             except Exception as news_exc:
                 if last_error is None:
                     last_error = news_exc
@@ -309,9 +359,13 @@ class WebSearchTool:
                 last_error = None
 
         if not results and DDGS is not None:
+            text_query = (
+                self._augment_date_for_text_fallback(query_str) if self._is_news_query(query_str) else query_str
+            )
+            text_timelimit = "w" if self._is_news_query(query_str) else None
             for attempt in range(1, self.max_retries + 1):
                 try:
-                    results = self._search_ddgs_text(query_str, clamped_max)
+                    results = self._search_ddgs_text(text_query, clamped_max, timelimit=text_timelimit)
                     last_error = None
                     break
                 except Exception as exc:
@@ -320,7 +374,7 @@ class WebSearchTool:
                         "Web search attempt %d/%d failed for query '%s': %s",
                         attempt,
                         self.max_retries,
-                        query_str,
+                        text_query,
                         exc,
                     )
                     if attempt < self.max_retries:

@@ -59,6 +59,7 @@ def test_security_headers_and_health_exempt_from_rate_limit() -> None:
 
     assert resp.headers["X-Content-Type-Options"] == "nosniff"
     assert resp.headers["X-Frame-Options"] == "DENY"
+    assert "microphone=(self)" in resp.headers["Permissions-Policy"]
     assert "Content-Security-Policy" in resp.headers
     assert "https://cdn.jsdelivr.net" in resp.headers["Content-Security-Policy"]
 

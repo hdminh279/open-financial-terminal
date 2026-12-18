@@ -19,6 +19,7 @@ from backend.core.storage.s3_storage import S3Storage
 from backend.services.chat_history import ChatHistoryManager
 from backend.services.documents import DocumentIngestionService, DocumentStore, UserDocumentIndexer
 from backend.services.market.service import QuoteService, WatchlistRepository
+from backend.services.voice import VoiceTranscriptionService
 
 _agent_instance: ResearchAgent | None = None
 _history_instance: ChatHistoryManager | None = None
@@ -31,6 +32,7 @@ _user_doc_retriever_instance: UserDocRetriever | None = None
 _quote_service_instance: QuoteService | None = None
 _watchlist_repo_instance: WatchlistRepository | None = None
 _document_service_instance: DocumentIngestionService | None = None
+_voice_service_instance: VoiceTranscriptionService | None = None
 _DEPS_LOCK = threading.Lock()
 
 
@@ -199,3 +201,19 @@ def override_duckdb_repository(repo: DuckDBFinancialRepository) -> None:
     global _duckdb_repo_instance, _sql_tool_instance
     _duckdb_repo_instance = repo
     _sql_tool_instance = None
+
+
+def get_voice_service() -> VoiceTranscriptionService:
+    """Retrieve or lazily initialize the singleton VoiceTranscriptionService."""
+    global _voice_service_instance
+    if _voice_service_instance is None:
+        with _DEPS_LOCK:
+            if _voice_service_instance is None:
+                _voice_service_instance = VoiceTranscriptionService()
+    return _voice_service_instance
+
+
+def override_voice_service(service: VoiceTranscriptionService | None) -> None:
+    """Explicitly override VoiceTranscriptionService instance (useful for unit testing)."""
+    global _voice_service_instance
+    _voice_service_instance = service

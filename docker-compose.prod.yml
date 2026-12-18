@@ -29,7 +29,8 @@ services:
       - ALL
 
   minio:
-    image: minio/minio:latest
+    image: cgr.dev/chainguard/minio:latest
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     container_name: corporate_filing_minio_prod
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -41,7 +42,7 @@ services:
     networks:
       - cfi_internal
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 5

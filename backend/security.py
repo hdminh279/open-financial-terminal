@@ -176,27 +176,32 @@ def _build_default_limiters() -> tuple[
     IPTokenBucketRateLimiter,
     IPTokenBucketRateLimiter,
     IPTokenBucketRateLimiter,
+    IPTokenBucketRateLimiter,
 ]:
     query_per_min = float(os.getenv("QUERY_RATE_LIMIT_PER_MIN", "15"))
     query_burst = float(os.getenv("QUERY_RATE_BURST", "5"))
     upload_per_min = float(os.getenv("UPLOAD_RATE_LIMIT_PER_MIN", "5"))
     upload_burst = float(os.getenv("UPLOAD_RATE_BURST", "3"))
+    voice_per_min = float(os.getenv("VOICE_RATE_LIMIT_PER_MIN", "20"))
+    voice_burst = float(os.getenv("VOICE_RATE_BURST", "5"))
     api_per_min = float(os.getenv("API_RATE_LIMIT_PER_MIN", "60"))
     api_burst = float(os.getenv("API_RATE_BURST", "20"))
     return (
         IPTokenBucketRateLimiter(rate_per_second=query_per_min / 60.0, capacity=query_burst),
         IPTokenBucketRateLimiter(rate_per_second=upload_per_min / 60.0, capacity=upload_burst),
+        IPTokenBucketRateLimiter(rate_per_second=voice_per_min / 60.0, capacity=voice_burst),
         IPTokenBucketRateLimiter(rate_per_second=api_per_min / 60.0, capacity=api_burst),
     )
 
 
-_query_limiter, _upload_limiter, _general_limiter = _build_default_limiters()
+_query_limiter, _upload_limiter, _voice_limiter, _general_limiter = _build_default_limiters()
 
 
 def reset_rate_limiters() -> None:
     """Reset default rate limiters for test isolation."""
     _query_limiter.reset()
     _upload_limiter.reset()
+    _voice_limiter.reset()
     _general_limiter.reset()
 
 
@@ -291,6 +296,8 @@ class SecurityHardeningMiddleware(BaseHTTPMiddleware):
                 limiter = _query_limiter
             elif path == "/api/documents/upload":
                 limiter = _upload_limiter
+            elif path == "/api/voice/transcribe":
+                limiter = _voice_limiter
             else:
                 limiter = _general_limiter
             allowed, retry_after = limiter.allow(client_ip)
@@ -309,7 +316,7 @@ class SecurityHardeningMiddleware(BaseHTTPMiddleware):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-        response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+        response.headers["Permissions-Policy"] = "geolocation=(), microphone=(self), camera=()"
         response.headers["Content-Security-Policy"] = self._CSP
 
         is_https = request.headers.get("x-forwarded-proto", "").lower() == "https"

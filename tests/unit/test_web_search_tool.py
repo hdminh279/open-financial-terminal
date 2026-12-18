@@ -161,3 +161,13 @@ def test_news_query_prefers_rss_and_ddgs_news_over_text(mock_ddgs_cls: MagicMock
     assert resp.results[0].url == "https://news.google.com/rss/articles/sample1"
     assert resp.results[1].url == "https://vnexpress.net/vn-index-tang-diem"
     mock_ddgs_instance.text.assert_not_called()
+
+
+def test_recency_window_and_date_augmentation() -> None:
+    """Verify today/latest queries resolve tight recency windows and inject current date on text fallback."""
+    assert WebSearchTool._resolve_recency_window("Tin tức Apple hôm nay") == ("d", "when:2d")
+    assert WebSearchTool._resolve_recency_window("Latest NVIDIA news") == ("w", "when:7d")
+
+    augmented = WebSearchTool._augment_date_for_text_fallback("Apple latest news")
+    assert len(augmented) > len("Apple latest news")
+    assert WebSearchTool._augment_date_for_text_fallback("Apple news 2025") == "Apple news 2025"

@@ -15,6 +15,7 @@ import {
 } from "./api.js";
 import { createChartController, defaultChartData, exportTableData } from "./chart.js";
 import { createDocumentController } from "./documents.js";
+import { createVoiceController } from "./voice.js";
 import { initWatchlistController } from "./watchlist.js";
 
 function formatCitationDisplay(c) {
@@ -146,6 +147,17 @@ document.addEventListener("DOMContentLoaded", () => {
     barEl: document.getElementById("doc-attachment-bar"),
     listEl: document.getElementById("doc-attachment-list"),
     noticeEl: document.getElementById("doc-attachment-notice"),
+  });
+
+  createVoiceController({
+    micBtn: document.getElementById("voice-mic-btn"),
+    abortBtn: document.getElementById("voice-abort-btn"),
+    barEl: document.getElementById("voice-recorder-bar"),
+    canvasEl: document.getElementById("voice-waveform-canvas"),
+    timerEl: document.getElementById("voice-timer"),
+    cancelBtn: document.getElementById("voice-cancel-btn"),
+    badgeEl: document.getElementById("voice-result-badge"),
+    queryInput,
   });
 
   const chartController = createChartController({
