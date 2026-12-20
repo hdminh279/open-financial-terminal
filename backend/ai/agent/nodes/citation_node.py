@@ -94,12 +94,16 @@ def citation_node(state: AgentState) -> dict[str, Any]:
 
     query_plan = state.get("query_plan") or {}
     chart_pref = query_plan.get("chart_preference") or routing_decision.get("chart_preference") or "none"
-    chart_engine = ChartEngine()
-    charts = chart_engine.extract_financial_charts(
-        sql_data=sql_data,
-        chart_preference=chart_pref,
-        query_plan=query_plan,
-    )
+    try:
+        chart_engine = ChartEngine()
+        charts = chart_engine.extract_financial_charts(
+            sql_data=sql_data,
+            chart_preference=chart_pref,
+            query_plan=query_plan,
+        )
+    except Exception as exc:
+        logger.warning("Chart extraction failed; returning response without charts: %s", exc)
+        charts = []
 
     if charts:
         c_type = charts[0].chart_type.value if hasattr(charts[0], "chart_type") else "chart"

@@ -418,15 +418,15 @@ class ResearchAgent:
                 yield {"event": "token", "data": {"delta": final_text}}
         else:
             yield {"event": "status", "data": {"step": "Synthesizing answer", "status": "in_progress"}}
-            adapter = llm_adapter or LLMFactory.get_adapter(profile="chat")
-            messages = build_synthesis_messages(merged_state)
             draft_parts: list[str] = []
             prefix_buf = ""
             prefix_flushed = False
             tag_prefix = "[INSUFFICIENT_EVIDENCE]"
-            stream_model = getattr(adapter, "model", "deepseek-flash")
 
             try:
+                adapter = llm_adapter or LLMFactory.get_adapter(profile="chat")
+                messages = build_synthesis_messages(merged_state)
+                stream_model = getattr(adapter, "model", "deepseek-flash")
                 for chunk in adapter.stream(messages=messages, temperature=0.0):
                     if chunk.content_delta:
                         draft_parts.append(chunk.content_delta)

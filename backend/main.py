@@ -21,7 +21,13 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.core.observability.logging_config import configure_logging
-from backend.deps import close_all_services, get_document_ingestion_service, get_duckdb_repository, get_s3_storage
+from backend.deps import (
+    close_all_services,
+    get_document_ingestion_service,
+    get_duckdb_repository,
+    get_s3_storage,
+    get_voice_service,
+)
 from backend.routes.companies import router as companies_router
 from backend.routes.documents import router as documents_router
 from backend.routes.health import router as health_router
@@ -55,9 +61,24 @@ async def _periodic_document_ttl_cleanup() -> None:
             logger.warning("Document TTL cleanup cycle failed: %s", exc)
 
 
+async def _warmup_voice_model() -> None:
+    """Pre-load baked-in local Whisper weights in a background thread without blocking startup."""
+    try:
+        service = get_voice_service()
+        await asyncio.to_thread(service.warmup)
+    except Exception as exc:
+        logger.warning("Background voice model warmup skipped: %s", exc)
+
+
+def _s3_app_state_enabled() -> bool:
+    """Return True if at least one S3-backed app-state feature is enabled."""
+    flags = ("ENABLE_S3_CHAT_HISTORY", "ENABLE_S3_WATCHLIST", "ENABLE_S3_DOCUMENTS")
+    return any(os.getenv(flag, "true").strip().lower() not in ("0", "false", "no", "off") for flag in flags)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Validate security config, warm up DuckDB/S3, run hourly TTL cleanup, and release pools on shutdown."""
+    """Validate security config, warm up DuckDB/S3/voice, run hourly TTL cleanup, and release pools."""
     validate_security_config()
 
     try:
@@ -66,17 +87,26 @@ async def lifespan(_app: FastAPI):
     except Exception as exc:
         logger.warning("DuckDB warmup skipped: %s", exc)
 
-    try:
-        s3 = get_s3_storage()
-        if s3 is not None:
-            s3.ensure_buckets_exist()
-    except Exception as exc:
-        logger.warning("MinIO bucket warmup skipped: %s", exc)
+    if _s3_app_state_enabled():
+        try:
+            s3 = get_s3_storage()
+            if s3 is not None:
+                s3.ensure_buckets_exist()
+        except Exception as exc:
+            logger.warning("MinIO bucket warmup skipped: %s", exc)
+
+    voice_warmup_task: asyncio.Task[None] | None = None
+    if os.getenv("VOICE_WARMUP_ON_STARTUP", "false").strip().lower() in ("1", "true", "yes"):
+        voice_warmup_task = asyncio.create_task(_warmup_voice_model())
 
     cleanup_task = asyncio.create_task(_periodic_document_ttl_cleanup())
     try:
         yield
     finally:
+        if voice_warmup_task is not None and not voice_warmup_task.done():
+            voice_warmup_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await voice_warmup_task
         cleanup_task.cancel()
         with suppress(asyncio.CancelledError):
             await cleanup_task

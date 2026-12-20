@@ -250,12 +250,15 @@ def stream_query_endpoint(
                 if is_production_env()
                 else {"request_id": request_id, "error": str(exc), "status": "failed"}
             )
-            history.add_assistant_message(
-                session_id=session_id,
-                content="An error occurred while analyzing the filing data.",
-                metadata=error_meta,
-                user_id=user_id,
-            )
+            try:
+                history.add_assistant_message(
+                    session_id=session_id,
+                    content="An error occurred while analyzing the filing data.",
+                    metadata=error_meta,
+                    user_id=user_id,
+                )
+            except Exception as hist_exc:
+                logger.warning("Failed to record error turn in chat history [request_id=%s]: %s", request_id, hist_exc)
             yield _sse_frame(
                 "error",
                 {"detail": f"Query execution failed for request {request_id}. Please try again later."},

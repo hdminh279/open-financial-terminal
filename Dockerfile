@@ -2,6 +2,7 @@ FROM ghcr.io/astral-sh/uv:python3.11-bookworm-slim
 
 ARG APP_UID=1000
 ARG APP_GID=1000
+ARG WHISPER_MODEL_SIZE=small
 
 WORKDIR /app
 
@@ -15,7 +16,10 @@ ENV PYTHONUNBUFFERED=1 \
     PATH="/app/.venv/bin:$PATH" \
     FASTEMBED_CACHE_PATH=/app/models/fastembed \
     HF_HOME=/app/models/huggingface \
-    WHISPER_MODEL_DIR=/app/models/whisper
+    WHISPER_MODEL_DIR=/app/models/whisper \
+    WHISPER_MODEL_SIZE=${WHISPER_MODEL_SIZE} \
+    WHISPER_BEAM_SIZE=1 \
+    VOICE_WARMUP_ON_STARTUP=true
 
 RUN groupadd --gid ${APP_GID} appuser \
     && useradd --uid ${APP_UID} --gid ${APP_GID} --create-home --shell /usr/sbin/nologin appuser
@@ -41,6 +45,9 @@ RUN python -c "import duckdb; c = duckdb.connect(':memory:'); c.execute('INSTALL
 
 # Pre-download FastEmbed embedding model weights at build time for instant cold starts
 RUN python -c "from fastembed import TextEmbedding; TextEmbedding(model_name='BAAI/bge-small-en-v1.5', cache_dir='/app/models/fastembed')"
+
+# Pre-download Whisper CTranslate2 INT8 weights at build time to eliminate Cloud Run cold-start downloads
+RUN python -c "import os; from faster_whisper import WhisperModel; WhisperModel(os.getenv('WHISPER_MODEL_SIZE', 'small'), device='cpu', compute_type='int8', download_root='/app/models/whisper')"
 
 ENV PORT=8000
 EXPOSE 8000

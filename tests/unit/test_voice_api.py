@@ -134,6 +134,21 @@ def test_correct_transcript_with_llm_fixes_phonetic_slips_and_guards_hallucinati
     assert correct_transcript_with_llm(raw) == raw
 
 
+def test_resolve_default_cpu_threads_respects_cgroup_quota(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify container cgroup vCPU quota is preserved rather than halved to 1 thread on Cloud Run."""
+    import backend.services.voice.stt as stt_mod
+
+    monkeypatch.setattr(stt_mod, "_read_cgroup_cpu_limit", lambda: 2)
+    assert stt_mod._resolve_default_cpu_threads() == 2
+
+    monkeypatch.setattr(stt_mod, "_read_cgroup_cpu_limit", lambda: 8)
+    assert stt_mod._resolve_default_cpu_threads() == 4
+
+    monkeypatch.setattr(stt_mod, "_read_cgroup_cpu_limit", lambda: None)
+    monkeypatch.setattr(stt_mod.os, "cpu_count", lambda: 4)
+    assert stt_mod._resolve_default_cpu_threads() == 2
+
+
 def test_is_cached_locally_matches_exact_model_slug_not_substring(tmp_path: Path) -> None:
     """Regression test: cached large-v3-turbo must not falsely mark large-v3 as cached."""
     turbo_dir = tmp_path / "models--mobiuslabsgmbh--faster-whisper-large-v3-turbo" / "snapshots" / "abc123"

@@ -33,6 +33,41 @@ _VALID_LANGUAGES = frozenset({"auto", "vi", "en"})
 _MIN_SPEECH_DURATION_S = 0.20
 
 
+def _read_cgroup_cpu_limit() -> int | None:
+    """Return container vCPU quota from Linux cgroups (v2/v1), or None when unrestricted."""
+    try:
+        with open("/sys/fs/cgroup/cpu.max", encoding="utf-8") as fh:
+            parts = fh.read().strip().split()
+        if len(parts) == 2 and parts[0] != "max":
+            quota, period = int(parts[0]), int(parts[1])
+            if quota > 0 and period > 0:
+                return max(1, (quota + period - 1) // period)
+    except (OSError, ValueError):
+        pass
+
+    try:
+        with open("/sys/fs/cgroup/cpu/cpu.cfs_quota_us", encoding="utf-8") as qf:
+            quota = int(qf.read().strip())
+        with open("/sys/fs/cgroup/cpu/cpu.cfs_period_us", encoding="utf-8") as pf:
+            period = int(pf.read().strip())
+        if quota > 0 and period > 0:
+            return max(1, (quota + period - 1) // period)
+    except (OSError, ValueError):
+        pass
+
+    return None
+
+
+def _resolve_default_cpu_threads() -> int:
+    """Choose optimal CTranslate2 CPU thread count for container or local CPU environments."""
+    cgroup_cpus = _read_cgroup_cpu_limit()
+    if cgroup_cpus is not None:
+        # Container vCPUs (e.g. Cloud Run 2 vCPU) are already quota-bounded; avoid halving to 1 thread
+        return max(1, min(4, cgroup_cpus))
+    # Bare-metal host: match physical cores (logical // 2) to avoid AVX-512 Hyper-Threading contention
+    return max(1, min(4, (os.cpu_count() or 2) // 2))
+
+
 class BaseSTTAdapter(ABC):
     """Abstract Strategy interface for Speech-to-Text inference backends."""
 
@@ -86,9 +121,8 @@ class FasterWhisperAdapter(BaseSTTAdapter):
     ) -> None:
         self.model_size = (model_size or os.getenv("WHISPER_MODEL_SIZE", "small")).strip()
         self.compute_type = (compute_type or os.getenv("WHISPER_COMPUTE_TYPE", "int8")).strip()
-        # Match physical cores (logical // 2) to avoid AVX-512 Hyper-Threading contention
-        physical_est = max(1, min(4, (os.cpu_count() or 2) // 2))
-        self.cpu_threads = int(cpu_threads or os.getenv("WHISPER_CPU_THREADS", str(physical_est)))
+        default_threads = _resolve_default_cpu_threads()
+        self.cpu_threads = int(cpu_threads or os.getenv("WHISPER_CPU_THREADS", str(default_threads)))
         default_whisper_dir = os.path.join(os.getenv("MODELS_DIR", "./models"), "whisper")
         self.download_root = download_root or os.getenv("WHISPER_MODEL_DIR") or default_whisper_dir
         self.beam_size = max(1, int(beam_size or os.getenv("WHISPER_BEAM_SIZE", "2")))

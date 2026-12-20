@@ -5,6 +5,7 @@ DuckDBFinancialRepository, FinancialSQLTool, HybridRetriever, S3Storage,
 QdrantStorage, QuoteService, and WatchlistRepository with clean shutdown support.
 """
 
+import os
 import threading
 
 from backend.ai.agent.graph import build_agent_graph
@@ -115,12 +116,20 @@ def get_quote_service() -> QuoteService:
     return _quote_service_instance
 
 
+def _is_env_enabled(name: str, default: bool = True) -> bool:
+    """Parse boolean feature flags consistently across storage dependencies."""
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() not in ("0", "false", "no", "off")
+
+
 def get_watchlist_repository() -> WatchlistRepository:
     """Retrieve or lazily initialize the singleton WatchlistRepository sharing S3Storage and QuoteService."""
     global _watchlist_repo_instance
     if _watchlist_repo_instance is None:
         quote_svc = get_quote_service()
-        s3 = get_s3_storage()
+        s3 = get_s3_storage() if _is_env_enabled("ENABLE_S3_WATCHLIST", True) else None
         with _DEPS_LOCK:
             if _watchlist_repo_instance is None:
                 _watchlist_repo_instance = WatchlistRepository(s3_storage=s3, quote_service=quote_svc)
@@ -131,7 +140,7 @@ def get_chat_history() -> ChatHistoryManager:
     """Retrieve or lazily initialize the singleton ChatHistoryManager sharing S3Storage."""
     global _history_instance
     if _history_instance is None:
-        s3 = get_s3_storage()
+        s3 = get_s3_storage() if _is_env_enabled("ENABLE_S3_CHAT_HISTORY", True) else None
         with _DEPS_LOCK:
             if _history_instance is None:
                 _history_instance = ChatHistoryManager(s3_storage=s3)
