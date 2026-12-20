@@ -290,7 +290,7 @@ class SecurityHardeningMiddleware(BaseHTTPMiddleware):
         """Rate-limit API traffic and attach defensive response headers."""
         path = request.url.path
 
-        if path.startswith("/api/") and path != "/api/health":
+        if path.startswith("/api/") and path not in ("/api/health", "/api/health/live"):
             client_ip = extract_client_ip(request)
             if path in ("/api/query", "/api/query/stream"):
                 limiter = _query_limiter

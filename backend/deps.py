@@ -5,22 +5,25 @@ DuckDBFinancialRepository, FinancialSQLTool, HybridRetriever, S3Storage,
 QdrantStorage, QuoteService, and WatchlistRepository with clean shutdown support.
 """
 
-import os
-import threading
+from __future__ import annotations
 
-from backend.ai.agent.graph import build_agent_graph
-from backend.ai.agent.research_agent import ResearchAgent
-from backend.ai.agent.tools.duckdb_repository import DuckDBFinancialRepository
-from backend.ai.agent.tools.financial_sql_tool import FinancialSQLTool
-from backend.ai.llm.factory import LLMFactory
-from backend.ai.retrieval.retriever import HybridRetriever
-from backend.ai.retrieval.user_doc_retriever import UserDocRetriever
-from backend.ai.vectordb.qdrant_client import QdrantStorage
-from backend.core.storage.s3_storage import S3Storage
-from backend.services.chat_history import ChatHistoryManager
-from backend.services.documents import DocumentIngestionService, DocumentStore, UserDocumentIndexer
-from backend.services.market.service import QuoteService, WatchlistRepository
-from backend.services.voice import VoiceTranscriptionService
+import os
+import sys
+import threading
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from backend.ai.agent.research_agent import ResearchAgent
+    from backend.ai.agent.tools.duckdb_repository import DuckDBFinancialRepository
+    from backend.ai.agent.tools.financial_sql_tool import FinancialSQLTool
+    from backend.ai.retrieval.retriever import HybridRetriever
+    from backend.ai.retrieval.user_doc_retriever import UserDocRetriever
+    from backend.ai.vectordb.qdrant_client import QdrantStorage
+    from backend.core.storage.s3_storage import S3Storage
+    from backend.services.chat_history import ChatHistoryManager
+    from backend.services.documents.lifecycle import DocumentIngestionService
+    from backend.services.market.service import QuoteService, WatchlistRepository
+    from backend.services.voice.stt import VoiceTranscriptionService
 
 _agent_instance: ResearchAgent | None = None
 _history_instance: ChatHistoryManager | None = None
@@ -41,6 +44,8 @@ def get_duckdb_repository() -> DuckDBFinancialRepository:
     """Retrieve or lazily initialize the singleton DuckDBFinancialRepository."""
     global _duckdb_repo_instance
     if _duckdb_repo_instance is None:
+        from backend.ai.agent.tools.duckdb_repository import DuckDBFinancialRepository
+
         with _DEPS_LOCK:
             if _duckdb_repo_instance is None:
                 _duckdb_repo_instance = DuckDBFinancialRepository()
@@ -51,6 +56,8 @@ def get_sql_tool() -> FinancialSQLTool:
     """Retrieve or lazily initialize the singleton FinancialSQLTool sharing DuckDBFinancialRepository."""
     global _sql_tool_instance
     if _sql_tool_instance is None:
+        from backend.ai.agent.tools.financial_sql_tool import FinancialSQLTool
+
         repo = get_duckdb_repository()
         with _DEPS_LOCK:
             if _sql_tool_instance is None:
@@ -62,6 +69,8 @@ def get_s3_storage() -> S3Storage | None:
     """Retrieve or lazily initialize the S3Storage adapter."""
     global _s3_instance
     if _s3_instance is None:
+        from backend.core.storage.s3_storage import S3Storage
+
         with _DEPS_LOCK:
             if _s3_instance is None:
                 try:
@@ -75,6 +84,8 @@ def get_qdrant_storage() -> QdrantStorage | None:
     """Retrieve or lazily initialize the QdrantStorage adapter."""
     global _qdrant_instance
     if _qdrant_instance is None:
+        from backend.ai.vectordb.qdrant_client import QdrantStorage
+
         with _DEPS_LOCK:
             if _qdrant_instance is None:
                 try:
@@ -88,6 +99,8 @@ def get_retriever() -> HybridRetriever:
     """Retrieve or lazily initialize the singleton HybridRetriever sharing QdrantStorage."""
     global _retriever_instance
     if _retriever_instance is None:
+        from backend.ai.retrieval.retriever import HybridRetriever
+
         qdrant = get_qdrant_storage()
         with _DEPS_LOCK:
             if _retriever_instance is None:
@@ -99,6 +112,8 @@ def get_user_doc_retriever() -> UserDocRetriever:
     """Retrieve or lazily initialize the singleton UserDocRetriever sharing HybridRetriever models."""
     global _user_doc_retriever_instance
     if _user_doc_retriever_instance is None:
+        from backend.ai.retrieval.user_doc_retriever import UserDocRetriever
+
         hybrid = get_retriever()
         with _DEPS_LOCK:
             if _user_doc_retriever_instance is None:
@@ -110,6 +125,8 @@ def get_quote_service() -> QuoteService:
     """Retrieve or lazily initialize the singleton QuoteService."""
     global _quote_service_instance
     if _quote_service_instance is None:
+        from backend.services.market.service import QuoteService
+
         with _DEPS_LOCK:
             if _quote_service_instance is None:
                 _quote_service_instance = QuoteService()
@@ -128,6 +145,8 @@ def get_watchlist_repository() -> WatchlistRepository:
     """Retrieve or lazily initialize the singleton WatchlistRepository sharing S3Storage and QuoteService."""
     global _watchlist_repo_instance
     if _watchlist_repo_instance is None:
+        from backend.services.market.service import WatchlistRepository
+
         quote_svc = get_quote_service()
         s3 = get_s3_storage() if _is_env_enabled("ENABLE_S3_WATCHLIST", True) else None
         with _DEPS_LOCK:
@@ -140,6 +159,8 @@ def get_chat_history() -> ChatHistoryManager:
     """Retrieve or lazily initialize the singleton ChatHistoryManager sharing S3Storage."""
     global _history_instance
     if _history_instance is None:
+        from backend.services.chat_history import ChatHistoryManager
+
         s3 = get_s3_storage() if _is_env_enabled("ENABLE_S3_CHAT_HISTORY", True) else None
         with _DEPS_LOCK:
             if _history_instance is None:
@@ -151,6 +172,9 @@ def get_research_agent() -> ResearchAgent:
     """Retrieve or lazily initialize the singleton ResearchAgent wired with shared tool singletons."""
     global _agent_instance
     if _agent_instance is None:
+        from backend.ai.agent.graph import build_agent_graph
+        from backend.ai.agent.research_agent import ResearchAgent
+
         with _DEPS_LOCK:
             if _agent_instance is None:
                 compiled = build_agent_graph(
@@ -170,7 +194,10 @@ def close_all_services() -> None:
             _watchlist_repo_instance.close()
         if _quote_service_instance is not None:
             _quote_service_instance.close()
-    LLMFactory.close_all()
+    if "backend.ai.llm.factory" in sys.modules:
+        from backend.ai.llm.factory import LLMFactory
+
+        LLMFactory.close_all()
 
 
 def override_research_agent(agent: ResearchAgent) -> None:
@@ -189,7 +216,11 @@ def get_document_ingestion_service() -> DocumentIngestionService:
     """Retrieve or lazily initialize the singleton DocumentIngestionService."""
     global _document_service_instance
     if _document_service_instance is None:
-        s3 = get_s3_storage()
+        from backend.services.documents.indexer import UserDocumentIndexer
+        from backend.services.documents.lifecycle import DocumentIngestionService
+        from backend.services.documents.store import DocumentStore
+
+        s3 = get_s3_storage() if _is_env_enabled("ENABLE_S3_DOCUMENTS", True) else None
         qdrant = get_qdrant_storage()
         with _DEPS_LOCK:
             if _document_service_instance is None:
@@ -216,6 +247,8 @@ def get_voice_service() -> VoiceTranscriptionService:
     """Retrieve or lazily initialize the singleton VoiceTranscriptionService."""
     global _voice_service_instance
     if _voice_service_instance is None:
+        from backend.services.voice.stt import VoiceTranscriptionService
+
         with _DEPS_LOCK:
             if _voice_service_instance is None:
                 _voice_service_instance = VoiceTranscriptionService()

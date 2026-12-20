@@ -8,12 +8,12 @@ import json
 import logging
 import uuid
 from collections.abc import Iterator
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from fastapi.responses import StreamingResponse
 
 from backend.ai.agent.contracts import AgentResponse
-from backend.ai.agent.research_agent import ResearchAgent
 from backend.contracts import QueryRequest, QueryResponse
 from backend.core.observability.telemetry import log_run_telemetry
 from backend.deps import get_chat_history, get_research_agent
@@ -107,7 +107,7 @@ def _finalize_query_turn(
 )
 def execute_query(
     request: QueryRequest,
-    agent: ResearchAgent = Depends(get_research_agent),
+    agent: Any = Depends(get_research_agent),
     history: ChatHistoryManager = Depends(get_chat_history),
     user_id: str = Depends(get_current_user_id),
 ) -> QueryResponse:
@@ -185,7 +185,7 @@ def _sse_frame(event_name: str, payload: dict) -> str:
 def stream_query_endpoint(
     request: QueryRequest,
     response: Response,
-    agent: ResearchAgent = Depends(get_research_agent),
+    agent: Any = Depends(get_research_agent),
     history: ChatHistoryManager = Depends(get_chat_history),
     user_id: str = Depends(get_current_user_id),
 ) -> StreamingResponse:

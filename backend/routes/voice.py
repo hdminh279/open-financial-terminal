@@ -9,19 +9,18 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from pydantic import BaseModel, Field
 
 from backend.deps import get_voice_service
 from backend.security import is_production_env
-from backend.services.voice import (
+from backend.services.voice.contracts import (
     AudioDecodeError,
     AudioTooLongError,
     EmptySpeechError,
     VoiceProcessingError,
-    VoiceTranscriptionService,
 )
 
 logger = logging.getLogger(__name__)
@@ -61,7 +60,7 @@ class VoiceTranscribeResponse(BaseModel):
 
 @router.get("/voice/status", response_model=VoiceStatusResponse)
 def get_voice_status(
-    service: VoiceTranscriptionService = Depends(get_voice_service),
+    service: Any = Depends(get_voice_service),
 ) -> VoiceStatusResponse:
     """Return local Whisper model readiness (cold/loading/ready/error) without blocking."""
     info = service.get_status()
@@ -81,7 +80,7 @@ def get_voice_status(
 async def transcribe_voice(
     audio: UploadFile = File(...),
     language: Literal["auto", "vi", "en"] = Form(default="auto"),
-    service: VoiceTranscriptionService = Depends(get_voice_service),
+    service: Any = Depends(get_voice_service),
 ) -> VoiceTranscribeResponse:
     """Enhance and transcribe a short browser voice query using local DSP + Whisper."""
     content_type = (audio.content_type or "application/octet-stream").split(";")[0].strip().lower()

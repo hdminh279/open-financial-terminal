@@ -19,7 +19,7 @@ ENV PYTHONUNBUFFERED=1 \
     WHISPER_MODEL_DIR=/app/models/whisper \
     WHISPER_MODEL_SIZE=${WHISPER_MODEL_SIZE} \
     WHISPER_BEAM_SIZE=1 \
-    VOICE_WARMUP_ON_STARTUP=true
+    VOICE_WARMUP_ON_STARTUP=false
 
 RUN groupadd --gid ${APP_GID} appuser \
     && useradd --uid ${APP_UID} --gid ${APP_GID} --create-home --shell /usr/sbin/nologin appuser
@@ -53,6 +53,6 @@ ENV PORT=8000
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD ["python", "-c", "import os, urllib.request; port = os.getenv('PORT', '8000'); urllib.request.urlopen(f'http://127.0.0.1:{port}/api/health', timeout=3)"]
+    CMD ["python", "-c", "import os, urllib.request; port = os.getenv('PORT', '8000'); urllib.request.urlopen(f'http://127.0.0.1:{port}/api/health/live', timeout=3)"]
 
 CMD ["sh", "-c", "uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

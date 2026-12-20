@@ -50,6 +50,10 @@ class PageLimitExceededError(DocumentParseError):
     """Raised when a document exceeds the configured maximum page count."""
 
 
+class DocumentQuotaExceededError(DocumentParseError):
+    """Raised when a user already owns the maximum allowed number of active documents."""
+
+
 # ---------------------------------------------------------------------------
 # Immutable Output Data Contracts (Option B: Page-Preserving Sections)
 # ---------------------------------------------------------------------------

@@ -76,24 +76,33 @@ def _s3_app_state_enabled() -> bool:
     return any(os.getenv(flag, "true").strip().lower() not in ("0", "false", "no", "off") for flag in flags)
 
 
+async def _warmup_storage() -> None:
+    """Warm up DuckDB and optional S3 buckets in worker threads without blocking port bind."""
+
+    def _run_sync_warmup() -> None:
+        try:
+            repo = get_duckdb_repository()
+            repo.execute_fetchall("SELECT 1")
+        except Exception as exc:
+            logger.warning("DuckDB warmup skipped: %s", exc)
+
+        if _s3_app_state_enabled():
+            try:
+                s3 = get_s3_storage()
+                if s3 is not None:
+                    s3.ensure_buckets_exist()
+            except Exception as exc:
+                logger.warning("MinIO bucket warmup skipped: %s", exc)
+
+    await asyncio.to_thread(_run_sync_warmup)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Validate security config, warm up DuckDB/S3/voice, run hourly TTL cleanup, and release pools."""
+    """Validate security config, trigger non-blocking warmups, run hourly TTL cleanup, and release pools."""
     validate_security_config()
 
-    try:
-        repo = get_duckdb_repository()
-        repo.execute_fetchall("SELECT 1")
-    except Exception as exc:
-        logger.warning("DuckDB warmup skipped: %s", exc)
-
-    if _s3_app_state_enabled():
-        try:
-            s3 = get_s3_storage()
-            if s3 is not None:
-                s3.ensure_buckets_exist()
-        except Exception as exc:
-            logger.warning("MinIO bucket warmup skipped: %s", exc)
+    storage_warmup_task = asyncio.create_task(_warmup_storage())
 
     voice_warmup_task: asyncio.Task[None] | None = None
     if os.getenv("VOICE_WARMUP_ON_STARTUP", "false").strip().lower() in ("1", "true", "yes"):
@@ -103,13 +112,11 @@ async def lifespan(_app: FastAPI):
     try:
         yield
     finally:
-        if voice_warmup_task is not None and not voice_warmup_task.done():
-            voice_warmup_task.cancel()
-            with suppress(asyncio.CancelledError):
-                await voice_warmup_task
-        cleanup_task.cancel()
-        with suppress(asyncio.CancelledError):
-            await cleanup_task
+        for task in (storage_warmup_task, voice_warmup_task, cleanup_task):
+            if task is not None and not task.done():
+                task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await task
         close_all_services()
 
 

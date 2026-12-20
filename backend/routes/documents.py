@@ -2,21 +2,21 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile, status
 from pydantic import BaseModel, ConfigDict
 
 from backend.deps import get_document_ingestion_service
 from backend.security import get_current_user_id
-from backend.services.documents import (
+from backend.services.documents.contracts import (
     DEFAULT_MAX_BYTES,
-    DocumentIngestionService,
-    DocumentManifest,
     DocumentParseError,
     DocumentQuotaExceededError,
     DocumentTooLargeError,
     UnsupportedDocumentError,
-    validate_doc_id,
 )
+from backend.services.documents.store import DocumentManifest, validate_doc_id
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
@@ -104,7 +104,7 @@ async def upload_document(
     background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     user_id: str = Depends(get_current_user_id),
-    service: DocumentIngestionService = Depends(get_document_ingestion_service),
+    service: Any = Depends(get_document_ingestion_service),
 ) -> DocumentStatusResponse:
     """Accept a PDF/DOCX upload, validate magic bytes & quota, and enqueue progressive background indexing."""
     filename = file.filename or "document.bin"
@@ -137,7 +137,7 @@ async def upload_document(
 @router.get("", response_model=DocumentListResponse)
 def list_documents(
     user_id: str = Depends(get_current_user_id),
-    service: DocumentIngestionService = Depends(get_document_ingestion_service),
+    service: Any = Depends(get_document_ingestion_service),
 ) -> DocumentListResponse:
     """List all active (non-expired) documents belonging to the current user."""
     manifests = service.list_documents(user_id)
@@ -149,7 +149,7 @@ def list_documents(
 def get_document_status(
     doc_id: str,
     user_id: str = Depends(get_current_user_id),
-    service: DocumentIngestionService = Depends(get_document_ingestion_service),
+    service: Any = Depends(get_document_ingestion_service),
 ) -> DocumentStatusResponse:
     """Poll progressive ingestion status for a document owned by the current user."""
     valid_id = _require_valid_doc_id(doc_id)
@@ -163,7 +163,7 @@ def get_document_status(
 def delete_document(
     doc_id: str,
     user_id: str = Depends(get_current_user_id),
-    service: DocumentIngestionService = Depends(get_document_ingestion_service),
+    service: Any = Depends(get_document_ingestion_service),
 ) -> DocumentDeleteResponse:
     """Synchronously cancel background indexing and remove document artifacts from Qdrant and MinIO."""
     valid_id = _require_valid_doc_id(doc_id)

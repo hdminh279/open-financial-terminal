@@ -137,6 +137,25 @@ def test_get_companies(client: TestClient) -> None:
     assert "GOOGL" in tickers
 
 
+def test_get_health_live_is_zero_dependency(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Validate GET and HEAD /api/health/live return 200 without invoking storage probes."""
+    from backend.routes import health as health_mod
+
+    def _fail_probe():
+        raise AssertionError("Liveness probe must not touch DuckDB, S3, or Qdrant")
+
+    monkeypatch.setattr(health_mod, "get_duckdb_repository", _fail_probe)
+    monkeypatch.setattr(health_mod, "get_s3_storage", _fail_probe)
+    monkeypatch.setattr(health_mod, "get_qdrant_storage", _fail_probe)
+
+    get_resp = client.get("/api/health/live")
+    assert get_resp.status_code == 200
+    assert get_resp.json() == {"status": "ok"}
+
+    head_resp = client.head("/api/health/live")
+    assert head_resp.status_code == 200
+
+
 def test_get_health(client: TestClient) -> None:
     """Validate GET /api/health probes core infrastructure."""
     resp = client.get("/api/health")

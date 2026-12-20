@@ -14,6 +14,7 @@ from backend.services.documents.contracts import (
     DEFAULT_MAX_BYTES,
     DEFAULT_MAX_PAGES,
     DocumentParseError,
+    DocumentQuotaExceededError,
     DocumentTooLargeError,
 )
 from backend.services.documents.factory import DocumentParserFactory
@@ -29,10 +30,6 @@ from backend.services.documents.store import (
 )
 
 logger = logging.getLogger(__name__)
-
-
-class DocumentQuotaExceededError(DocumentParseError):
-    """Raised when a user already owns the maximum allowed number of active documents."""
 
 
 class DocumentIngestionService:

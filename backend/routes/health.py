@@ -20,6 +20,18 @@ router = APIRouter(prefix="/health", tags=["Health"])
 telemetry_router = APIRouter(prefix="/telemetry", tags=["Telemetry"])
 
 
+@router.api_route(
+    "/live",
+    methods=["GET", "HEAD"],
+    status_code=status.HTTP_200_OK,
+    summary="Lightweight liveness probe",
+    description="Fast zero-dependency liveness check for Cloud Run, Docker HEALTHCHECK, and UptimeRobot keep-warm.",
+)
+def check_liveness() -> dict[str, str]:
+    """Return immediate 200 OK without touching DuckDB, Qdrant, or S3."""
+    return {"status": "ok"}
+
+
 @router.get(
     "",
     response_model=HealthResponse,

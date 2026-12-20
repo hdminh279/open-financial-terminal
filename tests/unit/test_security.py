@@ -51,11 +51,13 @@ def test_ip_token_bucket_rate_limiter_enforces_burst_and_isolates_ips() -> None:
 
 
 def test_security_headers_and_health_exempt_from_rate_limit() -> None:
-    """Verify security headers are attached and /api/health bypasses rate limiting."""
+    """Verify security headers are attached and health probes bypass rate limiting."""
     client = TestClient(app)
     for _ in range(25):
         resp = client.get("/api/health", headers={"CF-Connecting-IP": "9.9.9.9"})
         assert resp.status_code == 200
+        live_resp = client.get("/api/health/live", headers={"CF-Connecting-IP": "9.9.9.9"})
+        assert live_resp.status_code == 200
 
     assert resp.headers["X-Content-Type-Options"] == "nosniff"
     assert resp.headers["X-Frame-Options"] == "DENY"
