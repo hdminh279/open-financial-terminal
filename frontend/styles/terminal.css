@@ -820,6 +820,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
 }
 
 .table-section-tabs {
@@ -864,9 +865,28 @@
   background: var(--bg-card);
   border: 1px solid var(--table-border);
   border-radius: 14px;
-  overflow: hidden;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-hover) transparent;
   box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.03);
   transition: all 0.2s ease;
+}
+
+.koyfin-table-container::-webkit-scrollbar {
+  height: 8px;
+}
+
+.koyfin-table-container::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.koyfin-table-container::-webkit-scrollbar-thumb {
+  background: var(--border-hover);
+  border-radius: 999px;
 }
 
 .koyfin-table-container:hover {
@@ -876,6 +896,7 @@
 
 .financial-data-table {
   width: 100%;
+  min-width: max-content;
   border-collapse: separate;
   border-spacing: 0;
   font-size: 13.5px;
@@ -892,9 +913,20 @@
   text-transform: uppercase;
   letter-spacing: 0.3px;
   color: var(--text-primary);
+  white-space: nowrap;
   cursor: pointer;
   user-select: none;
   transition: background 0.15s ease, color 0.15s ease;
+}
+
+.financial-data-table thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  min-width: 160px;
+  white-space: normal;
+  background: var(--table-th-bg);
+  box-shadow: 2px 0 6px -2px rgba(0, 0, 0, 0.14);
 }
 
 .financial-data-table thead th:hover {
@@ -914,7 +946,19 @@
   font-size: 13.5px;
   font-weight: 500;
   line-height: 1.5;
+  white-space: nowrap;
   transition: background 0.15s ease;
+}
+
+.financial-data-table tbody td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  min-width: 160px;
+  max-width: 220px;
+  white-space: normal;
+  background: var(--bg-card);
+  box-shadow: 2px 0 6px -2px rgba(0, 0, 0, 0.12);
 }
 
 .financial-data-table tbody td:last-child {
@@ -933,12 +977,20 @@
   background: var(--table-tr-stripe);
 }
 
+.financial-data-table tbody tr:nth-child(even) td:first-child {
+  background: var(--bg-card);
+}
+
 .financial-data-table tbody tr:last-child td {
   border-bottom: none;
 }
 
 .financial-data-table tbody tr:hover td {
   background: var(--table-tr-hover);
+}
+
+.financial-data-table tbody tr:hover td:first-child {
+  background: var(--bg-card);
 }
 
 .col-metric { text-align: left; }
